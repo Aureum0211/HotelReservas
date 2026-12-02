@@ -1,28 +1,39 @@
-# Diagrama de capas — HotelReservas
+# Diagrama de capas de HotelReservas
 
-La aplicación utiliza JavaFX como presentación, `HotelService` como fachada, JDBC como comunicación y Oracle como responsable de las reglas de negocio y el almacenamiento.
+Este diagrama muestra el recorrido general de una solicitud. `HotelService` se conserva como una entrada común para los controladores, pero delega el trabajo en servicios separados por función.
 
 ```mermaid
 flowchart TD
-    UI[JavaFX: FXML y controladores] --> S[HotelService]
-    S --> P[OracleHotelProcedures]
-    S --> R[JdbcRepository y SqlMappers]
-    P --> DB[(Oracle Database)]
-    R --> DB
-    DB --> PR[PKG_RESERVAS]
-    DB --> PE[PKG_PERSONAS]
-    DB --> PH[PKG_HABITACIONES]
-    DB --> RP[PKG_REPORTES]
-    DB --> TR[Funciones y triggers]
-    PR --> T[Tablas y auditoría]
-    PE --> T
-    PH --> T
-    RP --> T
-    TR --> T
+    UI[JavaFX: pantallas y controladores] --> HS[HotelService]
+    HS --> PS[PersonService]
+    HS --> RS[RoomService]
+    HS --> RVS[ReservationService]
+    HS --> IS[InvoiceService]
+    HS --> RPS[ReportService]
+
+    PS --> REPO[Repositorios JDBC]
+    RS --> REPO
+    RVS --> REPO
+    IS --> REPO
+    PS --> PI[PersonProcedures]
+    RS --> RI[RoomProcedures y ReservationProcedures]
+    RVS --> RI
+    IS --> RI
+    RPS --> RPI[ReportProcedures]
+
+    PI --> OP[OraclePersonProcedures]
+    RI --> OR[OracleRoomProcedures y OracleReservationProcedures]
+    RPI --> ORP[OracleReportProcedures]
+    REPO --> DB[(Oracle Database)]
+    OP --> DB
+    OR --> DB
+    ORP --> DB
+    DB --> PL[Paquetes PL/SQL, funciones y triggers]
+    PL --> TAB[Tablas del sistema]
 ```
 
-- Los controladores no contienen consultas SQL ni calculan reglas de negocio.
-- `HotelService` convierte los datos de Java a los parámetros de Oracle y recupera los registros para mostrarlos.
-- `OracleHotelProcedures` agrupa las llamadas a procedimientos, funciones y cursores PL/SQL.
-- `JdbcRepository` consulta registros; no expone operaciones de escritura.
-- Los paquetes Oracle centralizan las validaciones y operaciones que modifican datos.
+- Los controladores JavaFX reciben las acciones del usuario y muestran los resultados.
+- `HotelService` organiza el acceso a los servicios de personas, habitaciones, reservas, comprobantes y reportes.
+- Las interfaces de persistencia separan los servicios de las clases concretas que llaman a Oracle.
+- Los repositorios se usan principalmente para consultar y mapear registros. Las operaciones de negocio que modifican datos se envían a los paquetes PL/SQL.
+- `OracleCaller` contiene funciones comunes que usan las clases `Oracle...Procedures`, incluido el manejo de errores de JDBC.

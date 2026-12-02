@@ -1,32 +1,44 @@
-# Diagrama de jerarquías — HotelReservas
+# Diagrama de jerarquías de HotelReservas
+
+El diagrama muestra algunas relaciones de herencia e implementación presentes en el código.
 
 ```mermaid
 classDiagram
-    direction TB
-    class Identifiable { <<interface>> }
-    class Person { <<abstract>> }
+    class Person {
+        <<abstract>>
+    }
     class Client
     class Employee
     Person <|-- Client
     Person <|-- Employee
-    Person ..|> Identifiable
 
-    class Room
-    class Reservation
-    class Invoice
-    Room ..|> Identifiable
-    Reservation ..|> Identifiable
-    Invoice ..|> Identifiable
-
-    class Repository~T~ { <<interface>> }
+    class Repository~T~ {
+        <<interface>>
+    }
     class JdbcRepository~T~
-    JdbcRepository ..|> Repository
+    class CachingRepository~T~
+    Repository <|.. JdbcRepository
+    Repository <|.. CachingRepository
 
-    class HotelException { <<abstract>> }
+    class ReservationRepository {
+        <<interface>>
+    }
+    class JdbcReservationRepository
+    class CachingReservationRepository
+    Repository <|-- ReservationRepository
+    JdbcRepository <|-- JdbcReservationRepository
+    ReservationRepository <|.. JdbcReservationRepository
+    ReservationRepository <|.. CachingReservationRepository
+
+    class HotelException {
+        <<abstract>>
+    }
     class BusinessRuleException
+    class DataAccessException
     class InvalidDataException
     class ResourceNotFoundException
     HotelException <|-- BusinessRuleException
+    HotelException <|-- DataAccessException
     HotelException <|-- InvalidDataException
     HotelException <|-- ResourceNotFoundException
 ```
