@@ -1,43 +1,99 @@
-# Diagrama de clases — HotelReservas
+# Diagrama de clases de HotelReservas
 
-El modelo Java representa datos y resultados. Las reglas de negocio y las operaciones de escritura están centralizadas en Oracle.
+El diagrama resume las clases principales del modelo y la separación que existe entre los servicios y el acceso a datos. No muestra todos los métodos del proyecto para que sea más fácil de leer.
 
 ```mermaid
 classDiagram
     direction TB
 
-    class Identifiable { <<interface>> +getId() int }
-    class Person { <<abstract>> -id int -name String -documentNumber String -email String -phone String -city String }
-    class Client { -category Category }
-    class Employee { -role Role -username String -password String }
-    class Room { -number String -type Type -capacity int -pricePerNight double -available boolean -underMaintenance boolean }
-    class Reservation { -client Client -employee Employee -room Room -checkIn LocalDate -checkOut LocalDate -pricePerNight double -total double -guests int -status Status }
-    class Invoice { -reservation Reservation -issueDate LocalDate -amount double -paymentMethod PaymentMethod -status Status -paidAmount double -refundAmount double }
+    class Person {
+        <<abstract>>
+        id
+        name
+        documentNumber
+        email
+        phone
+        city
+        active
+    }
+    class Client {
+        category
+    }
+    class Employee {
+        role
+        username
+    }
+    class Room {
+        number
+        type
+        capacity
+        pricePerNight
+        available
+        underMaintenance
+    }
+    class Reservation {
+        client
+        employee opcional
+        room
+        checkIn
+        checkOut
+        guests
+        total
+        status
+    }
+    class Invoice {
+        reservation
+        amount
+        paymentMethod
+        status
+        paidAmount
+        refundAmount
+    }
+    class ReportRows {
+        resultados de reportes
+    }
 
-    Person ..|> Identifiable
-    Room ..|> Identifiable
-    Reservation ..|> Identifiable
-    Invoice ..|> Identifiable
     Person <|-- Client
     Person <|-- Employee
     Reservation --> Client
-    Reservation --> Employee : opcional
+    Reservation --> Employee
     Reservation --> Room
     Invoice --> Reservation
 
-    class HotelService { +login() Employee +registerClient() Client +registerGuest() Client +registerEmployee() Employee +createReservation() Reservation +cancelReservation() void +payInvoice() void +getBasicReport() BasicReport }
-    class OracleHotelProcedures { +createReservation() int +issueInvoice() int +payInvoice() void +generalStats() BasicReport +roomRanking() List }
-    class Repository~T~ { <<interface>> +findById() Optional +findAll() List }
-    class JdbcRepository~T~ { -connection Connection -mapper RowMapper }
-    class RowMapper~T~ { <<interface>> +table() String +read() T }
-    class SqlMappers
-    class ReportRows { <<records>> BasicReport ReservationsByStatus MonthlyIncome RoomUsage TopClient PendingBalance RoomRanking }
+    class HotelService {
+        fachada para la interfaz
+    }
+    class PersonService
+    class RoomService
+    class ReservationService
+    class InvoiceService
+    class ReportService
+    HotelService *-- PersonService
+    HotelService *-- RoomService
+    HotelService *-- ReservationService
+    HotelService *-- InvoiceService
+    HotelService *-- ReportService
+    ReportService --> ReportRows
 
-    HotelService --> Repository : consulta
-    HotelService --> OracleHotelProcedures : operaciones de negocio
-    HotelService --> ReportRows : devuelve resultados
-    JdbcRepository ..|> Repository
-    JdbcRepository --> RowMapper
-    SqlMappers ..> RowMapper
-    OracleHotelProcedures ..> ReportRows : mapea cursores
+    class Repository~T~ {
+        <<interface>>
+        findById
+        findAll
+    }
+    class JdbcRepository~T~
+    class ReservationRepository {
+        <<interface>>
+        findByClientId
+    }
+    class JdbcReservationRepository
+    class CachingRepository~T~
+    class CachingReservationRepository
+    Repository <|.. JdbcRepository
+    Repository <|.. CachingRepository
+    Repository <|-- ReservationRepository
+    JdbcRepository <|-- JdbcReservationRepository
+    ReservationRepository <|.. JdbcReservationRepository
+    ReservationRepository <|.. CachingReservationRepository
 ```
+
+`Employee` contiene el rol y el nombre de usuario, pero no una propiedad para la contraseña. La autenticación se realiza a través de la operación correspondiente de Oracle.

@@ -2,49 +2,42 @@
 
 ## Propósito
 
-HotelReservas permite administrar huéspedes, trabajadores, habitaciones, reservas, comprobantes y pagos. La interfaz está desarrollada con JavaFX y los datos se almacenan en Oracle Database.
+HotelReservas es una aplicación de escritorio para organizar algunas operaciones de un hotel. Permite trabajar con huéspedes, trabajadores, habitaciones, reservas, comprobantes y reportes. JavaFX muestra las pantallas y Oracle Database conserva la información.
 
-## Modelo de dominio
+## Clases principales
 
-- `Person` es la clase abstracta que contiene los datos compartidos de una persona.
-- `Client` hereda de `Person` y añade la categoría `NEW`, `FREQUENT` o `VIP`.
-- `Employee` hereda de `Person` y añade rol, usuario y contraseña. Los roles del sistema son `ADMIN` y `RECEPTIONIST`.
-- `Room` representa número, tipo, capacidad, tarifa, disponibilidad y estado de mantenimiento.
-- `Reservation` relaciona cliente, trabajador opcional, habitación, fechas, cantidad de huéspedes, tarifa, total y estado.
-- `Invoice` relaciona un comprobante con una reserva e incluye monto, método de pago, estado, pagos y reembolsos.
-- `ReportRows` contiene records de solo lectura que representan los resultados de los cursores de reportes devueltos por Oracle.
+- `Person` es la clase abstracta con los datos que comparten clientes y trabajadores.
+- `Client` hereda de `Person` y guarda la categoría del huésped.
+- `Employee` hereda de `Person` y guarda el rol y el nombre de usuario. La contraseña no forma parte del objeto Java.
+- `Room` representa una habitación, con su tipo, capacidad, tarifa y estado.
+- `Reservation` relaciona un cliente, una habitación, las fechas de estadía y el trabajador que la registró cuando aplica.
+- `Invoice` representa el comprobante de una reserva y sus datos de pago.
+- `ReportRows` contiene resultados que se muestran en los reportes.
 
-## Responsabilidad de Java y Oracle
+## Organización del programa
 
-La arquitectura separa la interfaz, la comunicación y las reglas de negocio:
+1. **Interfaz (`ui`):** las pantallas FXML y sus controladores reciben acciones y muestran información.
+2. **Servicios (`service`):** `HotelService` ofrece una entrada común a la interfaz y delega tareas en `PersonService`, `RoomService`, `ReservationService`, `InvoiceService` y `ReportService`.
+3. **Persistencia (`persistence`):** los repositorios realizan consultas y las clases `Oracle...Procedures` llaman las operaciones disponibles en PL/SQL.
+4. **Base de datos (`oracle`):** las tablas guardan los registros. Los paquetes, funciones y triggers realizan varias validaciones, cálculos y cambios de datos.
 
-1. **JavaFX:** recibe datos, muestra tablas, formularios, mensajes y reportes.
-2. **`HotelService`:** funciona como fachada entre los controladores y la persistencia. Convierte fechas, enumeraciones y objetos a los parámetros que espera Oracle.
-3. **`OracleHotelProcedures`:** concentra las llamadas JDBC a procedimientos y funciones PL/SQL. Traduce los errores Oracle a las excepciones del proyecto.
-4. **`JdbcRepository` y `SqlMappers`:** realizan consultas de lectura y convierten filas Oracle en modelos Java.
-5. **Oracle:** aplica las reglas de negocio, realiza escrituras, calcula importes y reportes, mantiene restricciones y registra auditoría.
+Las clases de servicios no se conectan directamente a las pantallas ni contienen las consultas SQL. `HotelPersistence` prepara la conexión, los repositorios y las implementaciones para Oracle al iniciar el programa.
 
-## Paquetes PL/SQL
+## Base de datos
 
-- `PKG_RESERVAS`: crea y cancela reservas, calcula precios, consulta disponibilidad, registra check-in/check-out, genera comprobantes y registra pagos.
-- `PKG_PERSONAS`: registra clientes, huéspedes y trabajadores; valida unicidad y permite iniciar sesión.
-- `PKG_HABITACIONES`: registra habitaciones y gestiona su mantenimiento.
-- `PKG_REPORTES`: devuelve estadísticas generales, reservas por estado, ingresos por mes, uso de habitaciones, mejores clientes, saldos pendientes y ranking de habitaciones.
+El esquema incluye las tablas de clientes, trabajadores, habitaciones, reservas, comprobantes y auditoría de reservas. El archivo [`HotelReservas_Esquema_Simplificado.sql`](../oracle/HotelReservas_Esquema_Simplificado.sql) instala las tablas y los objetos PL/SQL del proyecto.
 
-Además, `FN_NOCHES` calcula la duración de una reserva y `FN_HAY_SOLAPE` detecta cruces de fechas. Los triggers de `RESERVAS` validan las transiciones de estado, evitan solapamientos y registran cambios en `AUDITORIA_RESERVAS`.
+Las clases `OraclePersonProcedures`, `OracleRoomProcedures`, `OracleReservationProcedures` y `OracleReportProcedures` implementan interfaces pequeñas para las llamadas desde Java. `OracleCaller` contiene código compartido para ejecutar llamadas JDBC y traducir errores de Oracle a excepciones del proyecto.
 
-## Repositorios
+## Configuración
 
-Los repositorios Java son de solo lectura (`findById` y `findAll`). Las operaciones de negocio que insertan o actualizan datos se realizan mediante los paquetes PL/SQL, evitando duplicar reglas entre Java y Oracle.
+La conexión se configura en un archivo local llamado `db.properties`, ubicado junto a `pom.xml`. El repositorio incluye [`db.properties.example`](../db.properties.example) como plantilla. Allí se indica la dirección JDBC, el usuario del esquema y la contraseña. No se debe compartir el archivo real si contiene credenciales.
 
-## Reportes
+## Alcance y limitaciones
 
-Los reportes y el ranking se calculan en Oracle. `Reportes` y `TopHabitacionesController` convierten los resultados recibidos en textos y elementos visuales; no vuelven a contar reservas ni a sumar importes desde las entidades.
+- Es una aplicación JavaFX de escritorio; no incluye una versión web ni una API.
+- Los equipos que la ejecuten deben poder conectarse a una instancia Oracle común.
+- Los pagos se registran en el sistema, pero no se procesan mediante un banco o una pasarela de pago.
+- La autenticación y el almacenamiento de credenciales dependen del esquema actual de Oracle; esta versión académica requiere mejoras antes de un uso productivo.
 
-## Manejo de errores
-
-Los errores `ORA-20xxx` definidos en los paquetes se convierten en `BusinessRuleException`, `InvalidDataException` o `ResourceNotFoundException`. La interfaz muestra el mensaje resultante mediante las utilidades de `Ui`.
-
-## Alcance académico
-
-El proyecto conserva el esquema de contraseñas en texto plano y las fechas almacenadas como texto `AAAA-MM-DD`, según las decisiones del trabajo académico. La instalación de tablas, paquetes, funciones y triggers se realiza mediante los scripts de `oracle/`, no desde Java.
+Para ver el flujo entre componentes, consulta el [diagrama de capas](./layers-diagram.md). Para ver las entidades y servicios principales, consulta el [diagrama de clases](./class-diagram.md).
