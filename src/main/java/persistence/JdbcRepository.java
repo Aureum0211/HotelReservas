@@ -12,8 +12,8 @@ import java.util.Optional;
 
 /** Repositorio JDBC para consultar datos. */
 public class JdbcRepository<T> implements Repository<T> {
-    private final Connection connection;
-    private final RowMapper<T> mapper;
+    protected final Connection connection;
+    protected final RowMapper<T> mapper;
 
     public JdbcRepository(Connection connection, RowMapper<T> mapper) {
         this.connection = connection;

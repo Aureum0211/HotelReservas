@@ -3,8 +3,6 @@ package persistence;
 import exceptions.BusinessRuleException;
 import exceptions.InvalidDataException;
 import exceptions.ResourceNotFoundException;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Connection;
@@ -18,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import model.Client;
+import model.Employee;
 import model.Invoice;
 import model.ReportRows;
 import model.Reservation;
@@ -25,17 +24,15 @@ import model.Room;
 import oracle.jdbc.OracleTypes;
 
 /** Centraliza las llamadas a los paquetes PL/SQL de Oracle. */
-public final class OracleHotelProcedures {
-
-    private static final List<String> REQUIRED_PACKAGES =
-            List.of("PKG_RESERVAS", "PKG_PERSONAS", "PKG_HABITACIONES", "PKG_REPORTES");
+public final class OracleHotelProcedures implements HotelProcedures {
 
     private static final Set<Integer> NOT_FOUND = Set.of(20030, 20038, 20042, 20069);
-
-    private static final Set<Integer> INVALID_DATA =
-            Set.of(20001, 20004, 20035, 20040, 20060, 20064, 20065, 20067, 20071, 20080);
-
+    private static final Set<Integer> INVALID_DATA = Set.of(20001, 20004, 20035, 20040, 20060, 20064, 20065, 20067, 20071, 20080);
     private static final int UNIQUE_VIOLATION = 1;
+
+    private static String text(LocalDate value) {
+        return value == null ? null : value.toString();
+    }
 
     /** Prepara los parametros de entrada de una llamada. */
     @FunctionalInterface
@@ -61,24 +58,6 @@ public final class OracleHotelProcedures {
         }
     }
 
-    public static void requireInstalled(Connection connection) {
-        String sql = "SELECT object_name FROM user_objects WHERE object_type = 'PACKAGE BODY' "
-                + "AND status = 'VALID' AND object_name IN ('PKG_RESERVAS', 'PKG_PERSONAS', "
-                + "'PKG_HABITACIONES', 'PKG_REPORTES')";
-        List<String> found = new ArrayList<>();
-        try (PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet rs = statement.executeQuery()) {
-            while (rs.next()) found.add(rs.getString(1));
-        } catch (SQLException error) {
-            throw fail("comprobar los paquetes de Oracle", error);
-        }
-        List<String> missing = REQUIRED_PACKAGES.stream().filter(name -> !found.contains(name)).toList();
-        if (!missing.isEmpty()) {
-            throw new IllegalStateException("Faltan paquetes de Oracle o estan invalidos: " + String.join(", ", missing)
-                    + ". Ejecuta oracle/HotelReservas_Esquema_Simplificado.sql y sigue las instrucciones de README.md.");
-        }
-    }
-
     // ------------------------------------------------------------------ permisos
 
     public void requireAdmin(int workerId) {
@@ -87,8 +66,9 @@ public final class OracleHotelProcedures {
 
     // ------------------------------------------------------------------ PKG_PERSONAS
 
+    @Override
     public int registerClient(String name, String document, String email, String phone, String city,
-                              String category) {
+                              Client.Category category) {
         return runReturningId("registrar el cliente",
                 "{ call pkg_personas.sp_registrar_cliente(?, ?, ?, ?, ?, ?, ?) }", 7, call -> {
                     call.setString(1, name);
@@ -96,7 +76,7 @@ public final class OracleHotelProcedures {
                     call.setString(3, email);
                     call.setString(4, phone);
                     call.setString(5, city);
-                    call.setString(6, category);
+                    call.setString(6, category.name());
                 });
     }
 
@@ -111,8 +91,9 @@ public final class OracleHotelProcedures {
                 });
     }
 
+    @Override
     public int registerEmployee(int actorId, String name, String document, String email, String phone,
-                                String city, String role, String username, String password) {
+                                String city, Employee.Role role, String username, String password) {
         return runReturningId("registrar el trabajador",
                 "{ call pkg_personas.sp_registrar_trabajador(?, ?, ?, ?, ?, ?, ?, ?, ?, ?) }", 10, call -> {
                     call.setInt(1, actorId);
@@ -121,7 +102,7 @@ public final class OracleHotelProcedures {
                     call.setString(4, email);
                     call.setString(5, phone);
                     call.setString(6, city);
-                    call.setString(7, role);
+                    call.setString(7, role.name());
                     call.setString(8, username);
                     call.setString(9, password);
                 });
@@ -141,12 +122,13 @@ public final class OracleHotelProcedures {
 
     // ------------------------------------------------------------------ PKG_HABITACIONES
 
-    public int registerRoom(int actorId, String number, String type, int capacity, BigDecimal price) {
+    @Override
+    public int registerRoom(int actorId, String number, Room.Type type, int capacity, BigDecimal price) {
         return runReturningId("registrar la habitacion",
                 "{ call pkg_habitaciones.sp_registrar_habitacion(?, ?, ?, ?, ?, ?) }", 6, call -> {
                     call.setInt(1, actorId);
                     call.setString(2, number);
-                    call.setString(3, type);
+                    call.setString(3, type.name());
                     call.setInt(4, capacity);
                     call.setBigDecimal(5, price);
                 });
@@ -168,7 +150,8 @@ public final class OracleHotelProcedures {
 
     // ------------------------------------------------------------------ PKG_RESERVAS
 
-    public int createReservation(int clientId, Integer workerId, int roomId, String checkIn, String checkOut,
+    @Override
+    public int createReservation(int clientId, Integer workerId, int roomId, LocalDate checkIn, LocalDate checkOut,
                                  int guests) {
         return runReturningId("crear la reserva",
                 "{ call pkg_reservas.sp_crear_reserva(?, ?, ?, ?, ?, ?, ?) }", 7, call -> {
@@ -176,8 +159,8 @@ public final class OracleHotelProcedures {
                     if (workerId == null) call.setNull(2, Types.NUMERIC);
                     else call.setInt(2, workerId);
                     call.setInt(3, roomId);
-                    call.setString(4, checkIn);
-                    call.setString(5, checkOut);
+                    call.setString(4, text(checkIn));
+                    call.setString(5, text(checkOut));
                     call.setInt(6, guests);
                 });
     }
@@ -204,11 +187,12 @@ public final class OracleHotelProcedures {
         run("registrar la salida", "{ call pkg_reservas.sp_checkout(?) }", call -> call.setInt(1, reservationId));
     }
 
-    public int issueInvoice(int reservationId, String paymentMethod) {
+    @Override
+    public int issueInvoice(int reservationId, Invoice.PaymentMethod paymentMethod) {
         return runReturningId("generar el comprobante",
                 "{ call pkg_reservas.sp_generar_comprobante(?, ?, ?) }", 3, call -> {
                     call.setInt(1, reservationId);
-                    call.setString(2, paymentMethod);
+                    call.setString(2, paymentMethod.name());
                 });
     }
 
@@ -219,11 +203,12 @@ public final class OracleHotelProcedures {
         });
     }
 
-    public BigDecimal calculateTotal(BigDecimal nightlyPrice, int nights, String category) {
+    @Override
+    public BigDecimal calculateTotal(BigDecimal nightlyPrice, int nights, Client.Category category) {
         return callDecimal("calcular el total", "{ ? = call pkg_reservas.fn_calcular_total(?, ?, ?) }", call -> {
             call.setBigDecimal(2, nightlyPrice);
             call.setInt(3, nights);
-            call.setString(4, category);
+            call.setString(4, category.name());
         });
     }
 
@@ -232,11 +217,11 @@ public final class OracleHotelProcedures {
                 call -> call.setInt(2, reservationId)) == 1;
     }
 
-    public List<Room> freeRooms(String checkIn, String checkOut, int guests) {
+    public List<Room> freeRooms(LocalDate checkIn, LocalDate checkOut, int guests) {
         return queryCursor("buscar habitaciones libres", "{ ? = call pkg_reservas.fn_habitaciones_libres(?, ?, ?) }",
                 call -> {
-                    call.setString(2, checkIn);
-                    call.setString(3, checkOut);
+                    call.setString(2, text(checkIn));
+                    call.setString(3, text(checkOut));
                     call.setInt(4, guests);
                 }, roomMapper::read);
     }
@@ -252,28 +237,28 @@ public final class OracleHotelProcedures {
         return rows.get(0);
     }
 
-    public List<ReportRows.ReservationsByStatus> reservationsByStatus(int actorId, String from, String to) {
+    public List<ReportRows.ReservationsByStatus> reservationsByStatus(int actorId, LocalDate from, LocalDate to) {
         return queryCursor("generar el reporte", "{ ? = call pkg_reportes.fn_reservas_por_estado(?, ?, ?) }",
                 rangeBinder(actorId, from, to),
                 rs -> new ReportRows.ReservationsByStatus(Reservation.Status.valueOf(rs.getString("estado")),
                         rs.getInt("cantidad"), rs.getDouble("valor_total")));
     }
 
-    public List<ReportRows.MonthlyIncome> monthlyIncome(int actorId, String from, String to) {
+    public List<ReportRows.MonthlyIncome> monthlyIncome(int actorId, LocalDate from, LocalDate to) {
         return queryCursor("generar el reporte", "{ ? = call pkg_reportes.fn_ingresos_por_mes(?, ?, ?) }",
                 rangeBinder(actorId, from, to),
                 rs -> new ReportRows.MonthlyIncome(YearMonth.parse(rs.getString("mes")), rs.getInt("comprobantes"),
                         rs.getDouble("cobrado"), rs.getDouble("reembolsado"), rs.getDouble("neto")));
     }
 
-    public List<ReportRows.RoomUsage> roomUsage(int actorId, String from, String to) {
+    public List<ReportRows.RoomUsage> roomUsage(int actorId, LocalDate from, LocalDate to) {
         return queryCursor("generar el reporte", "{ ? = call pkg_reportes.fn_uso_habitaciones(?, ?, ?) }",
                 rangeBinder(actorId, from, to),
                 rs -> new ReportRows.RoomUsage(rs.getString("numero"), Room.Type.valueOf(rs.getString("tipo")),
                         rs.getInt("veces"), rs.getInt("noches"), rs.getDouble("valor")));
     }
 
-    public List<ReportRows.TopClient> topClients(int actorId, String from, String to) {
+    public List<ReportRows.TopClient> topClients(int actorId, LocalDate from, LocalDate to) {
         return queryCursor("generar el reporte", "{ ? = call pkg_reportes.fn_mejores_clientes(?, ?, ?) }",
                 rangeBinder(actorId, from, to),
                 rs -> new ReportRows.TopClient(rs.getString("nombre"),
@@ -281,7 +266,7 @@ public final class OracleHotelProcedures {
                         rs.getInt("noches"), rs.getDouble("valor")));
     }
 
-    public List<ReportRows.PendingBalance> pendingBalances(int actorId, String from, String to) {
+    public List<ReportRows.PendingBalance> pendingBalances(int actorId, LocalDate from, LocalDate to) {
         return queryCursor("generar el reporte", "{ ? = call pkg_reportes.fn_saldos_pendientes(?, ?, ?) }",
                 rangeBinder(actorId, from, to),
                 rs -> new ReportRows.PendingBalance(rs.getInt("comprobante_id"), rs.getString("cliente"),
@@ -290,20 +275,20 @@ public final class OracleHotelProcedures {
                         Invoice.Status.valueOf(rs.getString("estado"))));
     }
 
-    public List<ReportRows.RoomRanking> roomRanking(String from, Integer limit) {
+    public List<ReportRows.RoomRanking> roomRanking(LocalDate from, Integer limit) {
         return queryCursor("consultar el ranking", "{ ? = call pkg_reportes.fn_top_habitaciones(?, ?) }", call -> {
-            call.setString(2, from);
+            call.setString(2, text(from));
             if (limit == null) call.setNull(3, Types.NUMERIC);
             else call.setInt(3, limit);
         }, rs -> new ReportRows.RoomRanking(rs.getInt("id"), rs.getString("numero"),
                 Room.Type.valueOf(rs.getString("tipo")), rs.getInt("veces"), rs.getInt("noches")));
     }
 
-    private static Binder rangeBinder(int actorId, String from, String to) {
+    private static Binder rangeBinder(int actorId, LocalDate from, LocalDate to) {
         return call -> {
             call.setInt(2, actorId);
-            call.setString(3, from);
-            call.setString(4, to);
+            call.setString(3, text(from));
+            call.setString(4, text(to));
         };
     }
 
@@ -395,10 +380,6 @@ public final class OracleHotelProcedures {
         if (lineEnd >= 0) text = text.substring(0, lineEnd);
         return text.trim();
     }
-
-    private static UncheckedIOException fail(String action, SQLException error) {
-        return new UncheckedIOException("No se pudo " + action + ": " + error.getMessage(), new IOException(error));
-    }
-}
-
-
+    private static exceptions.DataAccessException fail(String action, SQLException error) {
+        return new exceptions.DataAccessException("No se pudo " + action + ": " + error.getMessage(), error);
+    }}
