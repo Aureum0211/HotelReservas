@@ -3,16 +3,16 @@ package service;
 import java.math.BigDecimal;
 import java.util.List;
 import model.Invoice;
-import persistence.HotelProcedures;
+import persistence.ReservationProcedures;
 import persistence.Repository;
 import validation.Validator;
 
 /** Casos de uso de comprobantes y pagos. */
 public final class InvoiceService {
     private final Repository<Invoice> invoices;
-    private final HotelProcedures procedures;
+    private final ReservationProcedures procedures;
 
-    InvoiceService(Repository<Invoice> invoices, HotelProcedures procedures) {
+    InvoiceService(Repository<Invoice> invoices, ReservationProcedures procedures) {
         this.invoices = invoices;
         this.procedures = procedures;
     }

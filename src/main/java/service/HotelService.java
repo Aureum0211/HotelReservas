@@ -24,7 +24,7 @@ public final class HotelService {
                         ReservationRepository reservations, Repository<Invoice> invoices,
                         HotelProcedures procedures) {
         people = new PersonService(clients, employees, procedures);
-        roomService = new RoomService(rooms, procedures);
+        roomService = new RoomService(rooms, procedures, procedures);
         reservationService = new ReservationService(reservations, procedures);
         invoiceService = new InvoiceService(invoices, procedures);
         reportService = new ReportService(procedures);

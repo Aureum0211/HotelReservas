@@ -25,11 +25,14 @@ public final class HotelPersistence implements AutoCloseable {
         Connection connection = Database.open(configFile);
         try {
             SchemaCheck.requireInstalled(connection);
-            Repository<Client> clients = new JdbcRepository<>(connection, SqlMappers.clients());
-            Repository<Employee> employees = new JdbcRepository<>(connection, SqlMappers.employees());
-            Repository<Room> rooms = new JdbcRepository<>(connection, SqlMappers.rooms());
-            ReservationRepository reservations = new JdbcReservationRepository(connection,
-                    SqlMappers.reservations(clients, employees, rooms));
+            Repository<Client> clients = new CachingRepository<>(
+                    new JdbcRepository<>(connection, SqlMappers.clients()), Client::getId);
+            Repository<Employee> employees = new CachingRepository<>(
+                    new JdbcRepository<>(connection, SqlMappers.employees()), Employee::getId);
+            Repository<Room> rooms = new CachingRepository<>(
+                    new JdbcRepository<>(connection, SqlMappers.rooms()), Room::getId);
+            ReservationRepository reservations = new CachingReservationRepository(
+                    new JdbcReservationRepository(connection, SqlMappers.reservations(clients, employees, rooms)));
             Repository<Invoice> invoices = new JdbcRepository<>(connection, SqlMappers.invoices(reservations));
             HotelService service = new HotelService(clients, employees, rooms, reservations, invoices,
                     new OracleHotelProcedures(connection));

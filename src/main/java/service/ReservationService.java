@@ -7,16 +7,16 @@ import model.Employee;
 import model.Invoice;
 import model.Reservation;
 import model.Room;
-import persistence.HotelProcedures;
+import persistence.ReservationProcedures;
 import persistence.ReservationRepository;
 import validation.Validator;
 
 /** Casos de uso del ciclo de vida de las reservas. */
 public final class ReservationService {
     private final ReservationRepository reservations;
-    private final HotelProcedures procedures;
+    private final ReservationProcedures procedures;
 
-    ReservationService(ReservationRepository reservations, HotelProcedures procedures) {
+    ReservationService(ReservationRepository reservations, ReservationProcedures procedures) {
         this.reservations = reservations;
         this.procedures = procedures;
     }

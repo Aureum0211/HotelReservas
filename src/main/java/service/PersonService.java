@@ -2,16 +2,16 @@ package service;
 
 import model.Client;
 import model.Employee;
-import persistence.HotelProcedures;
+import persistence.PersonProcedures;
 import persistence.Repository;
 
 /** Casos de uso de clientes, huéspedes y trabajadores. */
 public final class PersonService {
     private final Repository<Client> clients;
     private final Repository<Employee> employees;
-    private final HotelProcedures procedures;
+    private final PersonProcedures procedures;
 
-    PersonService(Repository<Client> clients, Repository<Employee> employees, HotelProcedures procedures) {
+    PersonService(Repository<Client> clients, Repository<Employee> employees, PersonProcedures procedures) {
         this.clients = clients;
         this.employees = employees;
         this.procedures = procedures;

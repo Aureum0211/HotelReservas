@@ -4,14 +4,14 @@ import java.time.LocalDate;
 import java.util.List;
 import model.Employee;
 import model.ReportRows;
-import persistence.HotelProcedures;
+import persistence.ReportProcedures;
 import validation.Validator;
 
 /** Casos de uso de reportes y ranking. */
 public final class ReportService {
-    private final HotelProcedures procedures;
+    private final ReportProcedures procedures;
 
-    ReportService(HotelProcedures procedures) { this.procedures = procedures; }
+    ReportService(ReportProcedures procedures) { this.procedures = procedures; }
 
     public ReportRows.BasicReport getBasicReport(Employee actor) {
         return procedures.generalStats(ServiceSupport.employeeId(actor));

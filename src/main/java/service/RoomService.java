@@ -5,18 +5,21 @@ import java.time.LocalDate;
 import java.util.List;
 import model.Employee;
 import model.Room;
-import persistence.HotelProcedures;
+import persistence.RoomProcedures;
+import persistence.ReservationProcedures;
 import persistence.Repository;
 import validation.Validator;
 
 /** Casos de uso de habitaciones. */
 public final class RoomService {
     private final Repository<Room> rooms;
-    private final HotelProcedures procedures;
+    private final RoomProcedures procedures;
+    private final ReservationProcedures reservationProcedures;
 
-    RoomService(Repository<Room> rooms, HotelProcedures procedures) {
+    RoomService(Repository<Room> rooms, RoomProcedures procedures, ReservationProcedures reservationProcedures) {
         this.rooms = rooms;
         this.procedures = procedures;
+        this.reservationProcedures = reservationProcedures;
     }
 
     public List<Room> getRooms() { return rooms.findAll(); }
@@ -36,6 +39,6 @@ public final class RoomService {
     public List<Room> findAvailableRooms(LocalDate checkIn, LocalDate checkOut, int guests) {
         Validator.requireDateRange(checkIn, checkOut);
         Validator.requirePositive(guests, "La cantidad de personas");
-        return procedures.freeRooms(checkIn, checkOut, guests);
+        return reservationProcedures.freeRooms(checkIn, checkOut, guests);
     }
 }
