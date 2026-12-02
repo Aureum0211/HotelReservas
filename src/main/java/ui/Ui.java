@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.concurrent.Callable;
 import exceptions.InvalidDataException;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.control.Alert;
@@ -110,6 +111,16 @@ final class Ui {
             estilizar(alerta, "dialog-icono-aviso", "ico-alerta");
             alerta.showAndWait();
         }
+    }
+
+    static <T> void consultar(Callable<T> consulta, Consumer<T> alCompletar) {
+        ejecutar(() -> {
+            try {
+                alCompletar.accept(consulta.call());
+            } catch (Exception error) {
+                throw new RuntimeException(mensaje(error), error);
+            }
+        });
     }
 
     /** Aplica a una ventana emergente la hoja de estilos de la aplicacion y un icono propio. */

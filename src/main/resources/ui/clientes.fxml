@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+                  <HBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ui.ClientesController" spacing="18" styleClass="pagina">
+                     <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
+                     <children>
+                        <VBox spacing="14" HBox.hgrow="ALWAYS">
+                           <children>
+                              <VBox spacing="2">
+                                 <children>
+                                    <Label text="Clientes" styleClass="titulo-seccion"/>
+                                    <Label text="Consulta y registra a los huéspedes del hotel." styleClass="pagina-subtitulo"/>
+                                 </children>
+                              </VBox>
+                              <HBox spacing="8" alignment="CENTER_LEFT">
+                                 <children>
+                                    <Region styleClass="ico, ico-buscar, ico-dorado"/>
+                                    <TextField fx:id="txtBuscarCliente" promptText="Buscar por nombre, documento o correo" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                                 </children>
+                              </HBox>
+                              <TableView fx:id="tblClientes" VBox.vgrow="ALWAYS">
+                                 <placeholder><Label text="No hay clientes para mostrar."/></placeholder>
+                                 <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                 <columns>
+                                    <TableColumn text="#" styleClass="col-centro" prefWidth="45" minWidth="40"/>
+                                    <TableColumn text="Nombre" prefWidth="150"/>
+                                    <TableColumn text="Documento" prefWidth="100"/>
+                                    <TableColumn text="Correo" prefWidth="170"/>
+                                    <TableColumn text="Teléfono" prefWidth="95"/>
+                                    <TableColumn text="Ciudad" prefWidth="90"/>
+                                    <TableColumn text="Categoría" styleClass="col-centro" prefWidth="90"/>
+                                 </columns>
+                              </TableView>
+                           </children>
+                        </VBox>
+                        <VBox spacing="8" prefWidth="270" minWidth="250" maxWidth="290" styleClass="tarjeta" maxHeight="-Infinity" alignment="TOP_LEFT">
+                           <children>
+                              <Label text="Nuevo cliente" styleClass="tarjeta-encabezado"/>
+                              <Label text="Nombre" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtNombre"/>
+                              <Label text="Documento" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtDocumento"/>
+                              <Label text="Correo" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtCorreo"/>
+                              <Label text="Teléfono" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtTelefono"/>
+                              <Label text="Ciudad" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtCiudad"/>
+                              <Label text="Categoría" styleClass="campo-etiqueta"/>
+                              <ComboBox fx:id="cmbCategoria" maxWidth="Infinity"/>
+                              <Button text="Registrar cliente" styleClass="boton-principal" maxWidth="Infinity" prefHeight="38" onAction="#registrarCliente">
+                                 <VBox.margin><Insets top="6"/></VBox.margin>
+                              </Button>
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+                  <HBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ui.TrabajadoresController" spacing="18" styleClass="pagina">
+                     <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
+                     <children>
+                        <VBox spacing="14" HBox.hgrow="ALWAYS">
+                           <children>
+                              <VBox spacing="2">
+                                 <children>
+                                    <Label text="Trabajadores" styleClass="titulo-seccion"/>
+                                    <Label text="Personal con acceso al sistema y su rol." styleClass="pagina-subtitulo"/>
+                                 </children>
+                              </VBox>
+                              <TableView fx:id="tblTrabajadores" VBox.vgrow="ALWAYS">
+                                 <placeholder><Label text="No hay trabajadores para mostrar."/></placeholder>
+                                 <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                                 <columns>
+                                    <TableColumn text="#" styleClass="col-centro" prefWidth="45" minWidth="40"/>
+                                    <TableColumn text="Nombre" prefWidth="140"/>
+                                    <TableColumn text="Documento" prefWidth="100"/>
+                                    <TableColumn text="Correo" prefWidth="160"/>
+                                    <TableColumn text="Teléfono" prefWidth="95"/>
+                                    <TableColumn text="Ciudad" prefWidth="90"/>
+                                    <TableColumn text="Rol" styleClass="col-centro" prefWidth="110"/>
+                                    <TableColumn text="Usuario" prefWidth="95"/>
+                                 </columns>
+                              </TableView>
+                           </children>
+                        </VBox>
+                        <VBox spacing="8" prefWidth="270" minWidth="250" maxWidth="290" styleClass="tarjeta" maxHeight="-Infinity">
+                           <children>
+                              <Label text="Nuevo trabajador" styleClass="tarjeta-encabezado"/>
+                              <Label text="Nombre" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtEmpNombre"/>
+                              <Label text="Documento" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtEmpDocumento"/>
+                              <Label text="Correo" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtEmpCorreo"/>
+                              <Label text="Teléfono" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtEmpTelefono"/>
+                              <Label text="Ciudad" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtEmpCiudad"/>
+                              <Label text="Rol" styleClass="campo-etiqueta"/>
+                              <ComboBox fx:id="cmbEmpRol" maxWidth="Infinity"/>
+                              <Label text="Usuario" styleClass="campo-etiqueta"/>
+                              <TextField fx:id="txtEmpUsuario"/>
+                              <Label text="Contraseña" styleClass="campo-etiqueta"/>
+                              <PasswordField fx:id="txtEmpClave"/>
+                              <Button text="Registrar trabajador" styleClass="boton-principal" maxWidth="Infinity" prefHeight="38" onAction="#registrarTrabajador">
+                                 <VBox.margin><Insets top="6"/></VBox.margin>
+                              </Button>
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>

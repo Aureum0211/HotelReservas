@@ -37,12 +37,11 @@ public class BienvenidaController {
 
     @FXML
     private void entrar() {
-        try {
-            Sesion.usuario = Sesion.servicio.login(txtUsuario.getText(), txtClave.getText());
+        String username = txtUsuario.getText(), password = txtClave.getText();
+        Ui.consultar(() -> Sesion.servicio.login(username, password), empleado -> {
+            Sesion.usuario = empleado;
             AppFxml.irPrincipal();
-        } catch (RuntimeException error) {
-            lblMensaje.setText(Ui.mensaje(error));
-        }
+        });
     }
 
     @FXML

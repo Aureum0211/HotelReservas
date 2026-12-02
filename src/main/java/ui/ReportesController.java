@@ -43,8 +43,11 @@ public class ReportesController {
 
     @FXML
     private void generar() {
-        Ui.ejecutar(() -> {
-            actual = ReportePresenter.generar(cmbReporte.getValue(), Sesion.servicio, Sesion.usuario, dpDesde.getValue(), dpHasta.getValue());
+        ReportePresenter.Tipo tipo = cmbReporte.getValue();
+        LocalDate desde = dpDesde.getValue();
+        LocalDate hasta = dpHasta.getValue();
+        Ui.consultar(() -> ReportePresenter.generar(tipo, Sesion.servicio, Sesion.usuario, desde, hasta), reporte -> {
+            actual = reporte;
             tblReporte.getColumns().clear();
             for (int i = 0; i < actual.columnas().length; i++) {
                 final int indice = i;
