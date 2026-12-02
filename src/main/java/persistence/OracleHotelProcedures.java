@@ -74,9 +74,8 @@ public final class OracleHotelProcedures {
         }
         List<String> missing = REQUIRED_PACKAGES.stream().filter(name -> !found.contains(name)).toList();
         if (!missing.isEmpty()) {
-            throw new UncheckedIOException("Faltan paquetes de Oracle o estan invalidos: " + String.join(", ", missing)
-                    + ". Ejecuta los scripts de la carpeta oracle/ en el orden indicado en LEEME.md.",
-                    new IOException("paquetes no instalados"));
+            throw new IllegalStateException("Faltan paquetes de Oracle o estan invalidos: " + String.join(", ", missing)
+                    + ". Ejecuta oracle/HotelReservas_Esquema_Simplificado.sql y sigue las instrucciones de README.md.");
         }
     }
 
@@ -401,3 +400,5 @@ public final class OracleHotelProcedures {
         return new UncheckedIOException("No se pudo " + action + ": " + error.getMessage(), new IOException(error));
     }
 }
+
+

@@ -31,19 +31,19 @@ public class ReportesController {
     @FXML private BarChart<String, Number> grafico;
     @FXML private VBox cajaGrafico;
 
-    private Reportes.Reporte actual;
+    private ReportePresenter.Reporte actual;
 
     @FXML
     private void initialize() {
-        cmbReporte.getItems().addAll(Reportes.TIPOS);
-        cmbReporte.setValue(Reportes.TIPOS.get(0));
+        cmbReporte.getItems().addAll(ReportePresenter.TIPOS);
+        cmbReporte.setValue(ReportePresenter.TIPOS.get(0));
         lblResumen.setText("Elige un reporte y pulsa \"Generar reporte\". Las fechas son opcionales.");
     }
 
     @FXML
     private void generar() {
         Ui.ejecutar(() -> {
-            actual = Reportes.generar(cmbReporte.getValue(), Sesion.servicio, Sesion.usuario, dpDesde.getValue(), dpHasta.getValue());
+            actual = ReportePresenter.generar(cmbReporte.getValue(), Sesion.servicio, Sesion.usuario, dpDesde.getValue(), dpHasta.getValue());
             tblReporte.getColumns().clear();
             for (int i = 0; i < actual.columnas().length; i++) {
                 final int indice = i;

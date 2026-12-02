@@ -8,7 +8,7 @@ import model.ReportRows;
 import service.HotelService;
 
 /** Prepara los resultados de reportes para mostrarlos. */
-final class Reportes {
+final class ReportePresenter {
     /**
      * Resultado de un reporte: tabla + resumen y, ademas, la serie principal para el grafico
      * (etiquetas y valores ya calculados por Oracle; aqui solo se eligen para dibujarlos).
@@ -27,7 +27,7 @@ final class Reportes {
             "Mejores clientes",
             "Saldos pendientes");
 
-    private Reportes() { }
+    private ReportePresenter() { }
 
     static Reporte generar(String tipo, HotelService servicio, Employee actor, LocalDate desde, LocalDate hasta) {
         if (tipo == null) {
