@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VBox xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ui.PanelController" spacing="18" styleClass="pagina">
+                     <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                           <children>
+                              <VBox spacing="2" HBox.hgrow="ALWAYS">
+                                 <children>
+                                    <Label text="Resumen de hoy" styleClass="titulo-seccion"/>
+                                    <Label text="Situación actual de las habitaciones, ingresos y reservas." styleClass="pagina-subtitulo"/>
+                                 </children>
+                              </VBox>
+                              <Button text="Actualizar" onAction="#actualizarPanel">
+                                 <graphic><Region styleClass="ico, ico-pequeno, ico-actualizar"/></graphic>
+                              </Button>
+                           </children>
+                        </HBox>
+
+                        <HBox spacing="16">
+                           <children>
+                              <HBox spacing="14" alignment="CENTER_LEFT" styleClass="tarjeta" HBox.hgrow="ALWAYS" maxWidth="Infinity"><children>
+                                 <StackPane styleClass="kpi-icono, kpi-icono-oscuro"><children><Region styleClass="ico, ico-grande, ico-habitaciones"/></children></StackPane>
+                                 <VBox spacing="2"><children><Label text="Habitaciones" styleClass="kpi-titulo"/><Label fx:id="lblTotal" styleClass="kpi-valor"/></children></VBox></children></HBox>
+                              <HBox spacing="14" alignment="CENTER_LEFT" styleClass="tarjeta" HBox.hgrow="ALWAYS" maxWidth="Infinity"><children>
+                                 <StackPane styleClass="kpi-icono, kpi-icono-oscuro"><children><Region styleClass="ico, ico-grande, ico-llave"/></children></StackPane>
+                                 <VBox spacing="2"><children><Label text="Ocupadas hoy" styleClass="kpi-titulo"/><Label fx:id="lblOcupadas" styleClass="kpi-valor"/></children></VBox></children></HBox>
+                              <HBox spacing="14" alignment="CENTER_LEFT" styleClass="tarjeta" HBox.hgrow="ALWAYS" maxWidth="Infinity"><children>
+                                 <StackPane styleClass="kpi-icono"><children><Region styleClass="ico, ico-grande, ico-dinero, ico-dorado"/></children></StackPane>
+                                 <VBox spacing="2"><children><Label text="Ingresos recibidos" styleClass="kpi-titulo"/><Label fx:id="lblIngresos" styleClass="kpi-valor"/></children></VBox></children></HBox>
+                              <HBox spacing="14" alignment="CENTER_LEFT" styleClass="tarjeta" HBox.hgrow="ALWAYS" maxWidth="Infinity"><children>
+                                 <StackPane styleClass="kpi-icono"><children><Region styleClass="ico, ico-grande, ico-pendiente, ico-dorado"/></children></StackPane>
+                                 <VBox spacing="2"><children><Label text="Saldo pendiente" styleClass="kpi-titulo"/><Label fx:id="lblPendiente" styleClass="kpi-valor"/></children></VBox></children></HBox>
+                           </children>
+                        </HBox>
+
+                        <HBox spacing="16">
+                           <children>
+                              <VBox spacing="14" styleClass="tarjeta" HBox.hgrow="ALWAYS" maxWidth="Infinity">
+                                 <children>
+                                    <Label text="Ocupación de hoy" styleClass="tarjeta-encabezado"/>
+                                    <ProgressBar fx:id="pbOcupacion" progress="0" maxWidth="Infinity" prefHeight="14"/>
+                                    <Label fx:id="lblPorcentaje" styleClass="resumen"/>
+                                    <Region styleClass="separador-suave"/>
+                                    <Label text="Estado de las habitaciones" styleClass="campo-etiqueta"/>
+                                    <GridPane hgap="24" vgap="16">
+                                       <columnConstraints>
+                                          <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                                          <ColumnConstraints percentWidth="50" hgrow="ALWAYS"/>
+                                       </columnConstraints>
+                                       <children>
+                                          <VBox spacing="2" GridPane.columnIndex="0" GridPane.rowIndex="0"><children>
+                                             <HBox spacing="7" alignment="CENTER_LEFT"><children><Region styleClass="punto, punto-reservada"/><Label text="Reservadas hoy" styleClass="kpi-titulo"/></children></HBox>
+                                             <Label fx:id="lblReservadas" styleClass="dato-mini"/></children></VBox>
+                                          <VBox spacing="2" GridPane.columnIndex="1" GridPane.rowIndex="0"><children>
+                                             <HBox spacing="7" alignment="CENTER_LEFT"><children><Region styleClass="punto, punto-libre"/><Label text="Libres" styleClass="kpi-titulo"/></children></HBox>
+                                             <Label fx:id="lblLibres" styleClass="dato-mini"/></children></VBox>
+                                          <VBox spacing="2" GridPane.columnIndex="0" GridPane.rowIndex="1"><children>
+                                             <HBox spacing="7" alignment="CENTER_LEFT"><children><Region styleClass="punto, punto-mant"/><Label text="En mantenimiento" styleClass="kpi-titulo"/></children></HBox>
+                                             <Label fx:id="lblMantenimiento" styleClass="dato-mini"/></children></VBox>
+                                          <VBox spacing="2" GridPane.columnIndex="1" GridPane.rowIndex="1"><children>
+                                             <HBox spacing="7" alignment="CENTER_LEFT"><children><Region styleClass="punto, punto-nodisp"/><Label text="No disponibles" styleClass="kpi-titulo"/></children></HBox>
+                                             <Label fx:id="lblNoDisponibles" styleClass="dato-mini"/></children></VBox>
+                                       </children>
+                                    </GridPane>
+                                 </children>
+                              </VBox>
+                              <VBox spacing="4" styleClass="tarjeta" prefWidth="400" minWidth="320">
+                                 <children>
+                                    <Label text="Últimas reservas" styleClass="tarjeta-encabezado"/>
+                                    <Label text="Las más recientes registradas en el sistema." styleClass="pagina-subtitulo"/>
+                                    <VBox fx:id="vbRecientes" spacing="0"/>
+                                 </children>
+                              </VBox>
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>

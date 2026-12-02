@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ui.HabitacionesController" fitToWidth="true" fitToHeight="true" styleClass="scroll-transparente">
+
+                     <content>
+                  <VBox spacing="14" styleClass="pagina">
+                     <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
+                     <children>
+                        <VBox spacing="2">
+                           <children>
+                              <Label text="Habitaciones" styleClass="titulo-seccion"/>
+                              <Label text="Consulta disponibilidad, registra habitaciones y gestiona el mantenimiento." styleClass="pagina-subtitulo"/>
+                           </children>
+                        </VBox>
+                        <HBox spacing="12" alignment="BOTTOM_LEFT" styleClass="tarjeta">
+                           <padding><Insets top="14" right="18" bottom="14" left="18"/></padding>
+                           <children>
+                              <VBox spacing="4"><children><Label text="Libres del" styleClass="campo-etiqueta"/><DatePicker fx:id="dpDesde" prefWidth="140"/></children></VBox>
+                              <VBox spacing="4"><children><Label text="al" styleClass="campo-etiqueta"/><DatePicker fx:id="dpHasta" prefWidth="140"/></children></VBox>
+                              <VBox spacing="4"><children><Label text="Personas" styleClass="campo-etiqueta"/><Spinner fx:id="spPersonasBuscar" min="1" max="10" initialValue="1" prefWidth="80"/></children></VBox>
+                              <Button text="Buscar libres" styleClass="boton-oscuro" prefHeight="36" onAction="#buscarLibres"/>
+                              <Button text="Ver todas" prefHeight="36" onAction="#verTodas"/>
+                           </children>
+                        </HBox>
+                        <HBox spacing="12" alignment="BOTTOM_LEFT" styleClass="tarjeta">
+                           <padding><Insets top="14" right="18" bottom="14" left="18"/></padding>
+                           <children>
+                              <VBox spacing="4"><children><Label text="Número" styleClass="campo-etiqueta"/><TextField fx:id="txtNumero" promptText="Ej. 101" prefWidth="90"/></children></VBox>
+                              <VBox spacing="4"><children><Label text="Tipo" styleClass="campo-etiqueta"/><ComboBox fx:id="cmbTipo" prefWidth="120"/></children></VBox>
+                              <VBox spacing="4"><children><Label text="Capacidad" styleClass="campo-etiqueta"/><Spinner fx:id="spCapacidad" min="1" max="10" initialValue="1" prefWidth="80"/></children></VBox>
+                              <VBox spacing="4"><children><Label text="Precio por noche" styleClass="campo-etiqueta"/><TextField fx:id="txtPrecio" promptText="Ej. 90000" prefWidth="130"/></children></VBox>
+                              <Button fx:id="btnAgregarHab" text="Agregar habitación" styleClass="boton-principal" prefHeight="36" onAction="#agregarHabitacion"/>
+                              <Region HBox.hgrow="ALWAYS"/>
+                              <Label text="Solo administrador" styleClass="acceso-etiqueta"/>
+                           </children>
+                        </HBox>
+                        <TableView fx:id="tblHabitaciones" VBox.vgrow="ALWAYS" minHeight="200">
+                           <placeholder><Label text="No hay habitaciones para mostrar."/></placeholder>
+                           <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                           <columns>
+                              <TableColumn text="#" styleClass="col-centro" prefWidth="45" minWidth="40"/>
+                              <TableColumn text="Número" styleClass="col-centro" prefWidth="80"/>
+                              <TableColumn text="Tipo" prefWidth="100"/>
+                              <TableColumn text="Capacidad" styleClass="col-centro" prefWidth="85"/>
+                              <TableColumn text="Precio por noche" styleClass="col-derecha" prefWidth="120"/>
+                              <TableColumn text="Disponibilidad" styleClass="col-centro" prefWidth="120"/>
+                              <TableColumn text="Mantenimiento" styleClass="col-centro" prefWidth="130"/>
+                           </columns>
+                        </TableView>
+                        <HBox spacing="8" alignment="CENTER_LEFT" styleClass="panel-claro">
+                           <padding><Insets top="10" right="14" bottom="10" left="14"/></padding>
+                           <children>
+                              <Label text="Habitación seleccionada" styleClass="campo-etiqueta"/>
+                              <Button fx:id="btnMantenimiento" text="Poner / quitar mantenimiento" onAction="#mantenimiento"/>
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+                     </content>
+                  
+</ScrollPane>

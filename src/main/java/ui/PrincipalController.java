@@ -55,7 +55,6 @@ public class PrincipalController {
     @FXML private ToggleButton navReportes;
     @FXML private ToggleButton navTrabajadores;
     @FXML private Label lblNavAdmin;
-    @FXML private VBox vbRecientes;
 
     // ---- Top de habitaciones (controlador de top.fxml, incluido con fx:id="top")
     @FXML private TopHabitacionesController topController;
@@ -63,33 +62,9 @@ public class PrincipalController {
     @FXML private TrabajadoresController trabajadoresController;
     @FXML private ReservasController reservasController;
 
-    // ---- Panel
-    @FXML private Label lblTotal;
-    @FXML private Label lblOcupadas;
-    @FXML private Label lblReservadas;
-    @FXML private Label lblLibres;
-    @FXML private Label lblMantenimiento;
-    @FXML private Label lblNoDisponibles;
-    @FXML private Label lblIngresos;
-    @FXML private Label lblPendiente;
-    @FXML private Label lblPorcentaje;
-    @FXML private ProgressBar pbOcupacion;
-
-    // ---- Habitaciones
-    @FXML private DatePicker dpDesde;
-    @FXML private DatePicker dpHasta;
-    @FXML private Spinner<Integer> spPersonasBuscar;
-    @FXML private TextField txtNumero;
-    @FXML private ComboBox<Room.Type> cmbTipo;
-    @FXML private Spinner<Integer> spCapacidad;
-    @FXML private TextField txtPrecio;
-    @FXML private Button btnAgregarHab;
-    @FXML private Button btnMantenimiento;
-    @FXML private TableView<Room> tblHabitaciones;
-
-    // ---- Comprobantes
-    @FXML private TextField txtAbono;
-    @FXML private TableView<Invoice> tblComprobantes;
+    @FXML private PanelController panelController;
+    @FXML private HabitacionesController habitacionesController;
+    @FXML private ComprobantesController comprobantesController;
 
     private HotelService servicio;
     private Employee usuario;
@@ -111,6 +86,8 @@ public class PrincipalController {
         esAdmin = usuario.getRole().isAtLeast(Employee.Role.ADMIN);
         clientesController.setAlCambiar(this::refrescar);
         reservasController.setAlCambiar(this::refrescar);
+        habitacionesController.setAlCambiar(this::refrescar);
+        comprobantesController.setAlCambiar(this::refrescar);
         trabajadoresController.setAlCambiar(this::refrescar);
         String rol = Ui.es(usuario.getRole());
         lblUsuario.setText(usuario.getName().equalsIgnoreCase(rol) ? rol : usuario.getName() + "  ·  " + rol);
@@ -127,35 +104,8 @@ public class PrincipalController {
         }
         // Seccion inicial: el administrador entra al Panel; el recepcionista, a Reservas.
         mostrarSeccion(esAdmin ? "panel" : "reservas");
-        btnAgregarHab.setDisable(!esAdmin);
-        btnMantenimiento.setDisable(!esAdmin);
 
-        // Lista desplegable de tipos de habitación.
-        cmbTipo.getItems().addAll(Room.Type.values());
-        cmbTipo.setValue(Room.Type.SINGLE);
-        cmbTipo.setConverter(Ui.conversor());
 
-        // Fechas por defecto.
-        dpDesde.setValue(LocalDate.now());
-        dpHasta.setValue(LocalDate.now().plusDays(1));
-
-        Ui.columna(tblHabitaciones, 0, h -> h.getId());
-        Ui.columna(tblHabitaciones, 1, h -> h.getNumber());
-        Ui.columna(tblHabitaciones, 2, h -> Ui.es(h.getType()));
-        Ui.columna(tblHabitaciones, 3, h -> h.getCapacity());
-        Ui.columna(tblHabitaciones, 4, h -> Ui.dinero(h.getPricePerNight()));
-        Ui.columnaEstado(tblHabitaciones, 5, h -> h.isAvailable() ? "Disponible" : "No disponible");
-        Ui.columnaEstado(tblHabitaciones, 6, h -> h.isUnderMaintenance() ? "En mantenimiento" : "Operativa");
-
-        Ui.columna(tblComprobantes, 0, i -> i.getId());
-        Ui.columna(tblComprobantes, 1, i -> i.getReservation().getId());
-        Ui.columna(tblComprobantes, 2, i -> i.getReservation().getClient().getName());
-        Ui.columna(tblComprobantes, 3, i -> Ui.fecha(i.getIssueDate()));
-        Ui.columna(tblComprobantes, 4, i -> Ui.dinero(i.getAmount()));
-        Ui.columna(tblComprobantes, 5, i -> Ui.dinero(i.getPaidAmount()));
-        Ui.columna(tblComprobantes, 6, i -> Ui.dinero(i.getBalance()));
-        Ui.columna(tblComprobantes, 7, i -> Ui.es(i.getPaymentMethod()));
-        Ui.columnaEstado(tblComprobantes, 8, Invoice::getStatus);
 
         refrescar();
     }
@@ -191,111 +141,6 @@ public class PrincipalController {
         }
     }
 
-    // ------------------------------------------------------------------ panel
-
-    /** Muestra las 6 reservas mas recientes (las de id mas alto), con los datos que ya existen. */
-    private void actualizarRecientes() {
-        vbRecientes.getChildren().clear();
-        if (reservas.isEmpty()) {
-            Label vacio = new Label("Todavía no hay reservas registradas.");
-            vacio.getStyleClass().add("nota");
-            vbRecientes.getChildren().add(vacio);
-            return;
-        }
-        reservas.stream()
-                .sorted((a, b) -> Integer.compare(b.getId(), a.getId()))
-                .limit(6)
-                .forEach(r -> {
-                    Label titulo = new Label(r.getClient().getName() + "  ·  Hab. " + r.getRoom().getNumber());
-                    titulo.getStyleClass().add("reciente-titulo");
-                    Label fechas = new Label(Ui.fecha(r.getCheckIn()) + " → " + Ui.fecha(r.getCheckOut()));
-                    fechas.getStyleClass().add("nota");
-                    VBox texto = new VBox(2, titulo, fechas);
-                    HBox.setHgrow(texto, Priority.ALWAYS);
-                    String estado = Ui.es(r.getStatus());
-                    Label etiqueta = new Label(estado);
-                    etiqueta.getStyleClass().addAll("badge", Ui.claseEstado(r.getStatus()));
-                    HBox fila = new HBox(8, texto, etiqueta);
-                    fila.setAlignment(Pos.CENTER_LEFT);
-                    fila.getStyleClass().add("reciente-fila");
-                    vbRecientes.getChildren().add(fila);
-                });
-    }
-
-    @FXML
-    private void actualizarPanel() {
-        if (!esAdmin) {
-            return;
-        }
-        Ui.consultar(() -> servicio.getBasicReport(usuario), this::mostrarPanel);
-    }
-
-    private void mostrarPanel(ReportRows.BasicReport r) {
-        lblTotal.setText(String.valueOf(r.totalRooms()));
-        lblOcupadas.setText(String.valueOf(r.occupiedRooms()));
-        lblReservadas.setText(String.valueOf(r.reservedRooms()));
-        lblLibres.setText(String.valueOf(r.freeRooms()));
-        lblMantenimiento.setText(String.valueOf(r.maintenanceRooms()));
-        lblNoDisponibles.setText(String.valueOf(r.unavailableRooms()));
-        lblIngresos.setText(Ui.dinero(r.income()));
-        lblPendiente.setText(Ui.dinero(r.pendingBalance()));
-        double ocupacion = r.totalRooms() == 0 ? 0 : (double) r.occupiedRooms() / r.totalRooms();
-        pbOcupacion.setProgress(ocupacion);
-        lblPorcentaje.setText(String.format("%.0f%% de las habitaciones ocupadas hoy", ocupacion * 100));
-    }
-
-    // ------------------------------------------------------------------ habitaciones
-
-    @FXML
-    private void buscarLibres() {
-        LocalDate desde = dpDesde.getValue(), hasta = dpHasta.getValue();
-        int personas = spPersonasBuscar.getValue();
-        Ui.consultar(() -> servicio.findAvailableRooms(desde, hasta, personas), libres -> tblHabitaciones.getItems().setAll(libres));
-    }
-
-    @FXML
-    private void verTodas() {
-        Ui.consultar(servicio::getRooms, habitaciones -> tblHabitaciones.getItems().setAll(habitaciones));
-    }
-
-    @FXML
-    private void agregarHabitacion() {
-        String numero = txtNumero.getText();
-        Room.Type tipo = cmbTipo.getValue();
-        int capacidad = spCapacidad.getValue();
-        double precio = Ui.leerNumero(txtPrecio.getText(), "El precio");
-        Ui.consultar(() -> servicio.registerRoom(numero, tipo, capacidad, precio, usuario), ignorado -> {
-            txtNumero.clear();
-            txtPrecio.clear();
-            refrescar();
-        });
-    }
-
-    @FXML
-    private void mantenimiento() {
-        Room habitacion = tblHabitaciones.getSelectionModel().getSelectedItem();
-        if (habitacion == null) { Ui.info("Primero selecciona una fila de la tabla."); return; }
-        Ui.consultar(() -> {
-            servicio.setRoomMaintenance(habitacion.getId(), !habitacion.isUnderMaintenance(), usuario);
-            return null;
-        }, ignored -> {
-            refrescar();
-        });
-    }
-
-    // ------------------------------------------------------------------ comprobantes
-
-    @FXML
-    private void registrarAbono() {
-        Invoice factura = tblComprobantes.getSelectionModel().getSelectedItem();
-        if (factura == null) { Ui.info("Primero selecciona una fila de la tabla."); return; }
-        double monto = Ui.leerNumero(txtAbono.getText(), "El abono");
-        Ui.consultar(() -> { servicio.payInvoice(factura.getId(), monto); return null; }, ignorado -> {
-            txtAbono.clear();
-            refrescar();
-        });
-    }
-
     // ------------------------------------------------------------------ general
 
     @FXML
@@ -312,13 +157,12 @@ public class PrincipalController {
             clientes = datos.clientes();
             clientesController.setClientes(clientes);
             reservasController.setData(reservas, clientes);
-            tblHabitaciones.getItems().setAll(datos.habitaciones());
-            tblComprobantes.getItems().setAll(datos.comprobantes());
+            habitacionesController.setData(datos.habitaciones());
+            comprobantesController.setData(datos.comprobantes());
             topController.actualizar();
             if (esAdmin) {
                 trabajadoresController.setTrabajadores(datos.trabajadores());
-                actualizarRecientes();
-                mostrarPanel(datos.panel());
+                panelController.setData(reservas, datos.panel());
             }
         });
     }
