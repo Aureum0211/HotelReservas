@@ -5,7 +5,7 @@ import java.time.LocalDate;
 import validation.Validator;
 
 /** Datos del comprobante asociado a una reserva. */
-public class Invoice implements Identifiable {
+public class Invoice {
 
     /** Metodos de pago disponibles. */
     public enum PaymentMethod {
@@ -64,7 +64,6 @@ public class Invoice implements Identifiable {
         this.paidAmount = paidAmount;
     }
 
-    @Override
     public int getId() { return id; }
 
     public Reservation getReservation() { return reservation; }

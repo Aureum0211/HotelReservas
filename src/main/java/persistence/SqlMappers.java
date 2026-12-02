@@ -36,8 +36,7 @@ public final class SqlMappers {
             @Override public Employee read(ResultSet rs) throws SQLException {
                 Employee employee = new Employee(rs.getInt("id"), rs.getString("nombre"), rs.getString("documento"),
                         rs.getString("correo"), rs.getString("telefono"), rs.getString("ciudad"),
-                        Employee.Role.valueOf(rs.getString("rol")), rs.getString("usuario"),
-                        rs.getString("contrasena"));
+                        Employee.Role.valueOf(rs.getString("rol")), rs.getString("usuario"));
                 if (rs.getInt("activo") == 0) employee.deactivate();
                 return employee;
             }

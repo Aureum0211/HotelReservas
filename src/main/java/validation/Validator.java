@@ -39,13 +39,6 @@ public final class Validator {
         return value;
     }
 
-    public static double requirePercentage(double value, String field) {
-        if (!Double.isFinite(value) || value <= 0 || value >= 100) {
-            throw new InvalidDataException(field + " debe ser mayor que 0 y menor que 100.");
-        }
-        return value;
-    }
-
     public static String requireEmail(String value) {
         String email = requireText(value, "El correo", 50);
         int at = email.indexOf('@');

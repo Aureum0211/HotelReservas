@@ -9,10 +9,9 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import model.Identifiable;
 
 /** Repositorio JDBC para consultar datos. */
-public class JdbcRepository<T extends Identifiable> implements Repository<T> {
+public class JdbcRepository<T> implements Repository<T> {
     private final Connection connection;
     private final RowMapper<T> mapper;
 
