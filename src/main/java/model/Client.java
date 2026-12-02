@@ -6,16 +6,15 @@ import validation.Validator;
 public class Client extends Person {
 
     /** Categorias de los clientes. */
-    public enum Category {
-        
-        NEW,
-        
-        FREQUENT,
-        
-        VIP
+    public enum Category implements LabelledEnum {
+        NEW("Nuevo"), FREQUENT("Frecuente"), VIP("VIP");
+
+        private final String label;
+        Category(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
-    private Category category;
+    private final Category category;
 
     public Client(int id, String name, String documentNumber, String email, String phone,
                   String city, Category category) {
@@ -25,13 +24,4 @@ public class Client extends Person {
 
     public Category getCategory() { return category; }
 
-    public void changeCategory(Category category) {
-        this.category = Validator.requireNonNull(category, "La categoria");
-    }
-
-    @Override
-    public String describe() {
-        return "Cliente: " + getName() + " | Doc: " + getDocumentNumber() + " | " + getEmail()
-                + " | Categoria: " + category;
-    }
 }

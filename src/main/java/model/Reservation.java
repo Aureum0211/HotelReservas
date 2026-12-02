@@ -6,18 +6,15 @@ import java.time.temporal.ChronoUnit;
 import validation.Validator;
 
 /** Datos de una reserva del hotel. */
-public class Reservation implements Identifiable {
+public class Reservation {
 
     /** Estados de una reserva. */
-    public enum Status {
-        
-        ACTIVE,
-        
-        CHECKED_IN,
-        
-        CHECKED_OUT,
-        
-        CANCELLED
+    public enum Status implements LabelledEnum {
+        ACTIVE("Confirmada"), CHECKED_IN("En el hotel"), CHECKED_OUT("Finalizada"), CANCELLED("Cancelada");
+
+        private final String label;
+        Status(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
     private final int id;
@@ -53,9 +50,6 @@ public class Reservation implements Identifiable {
 
     public boolean isActive() { return status == Status.ACTIVE || status == Status.CHECKED_IN; }
 
-    public boolean isCancelled() { return status == Status.CANCELLED; }
-
-    @Override
     public int getId() { return id; }
 
     public Client getClient() { return client; }

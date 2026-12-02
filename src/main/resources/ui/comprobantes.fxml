@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ScrollPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ui.ComprobantesController" fitToWidth="true" fitToHeight="true" styleClass="scroll-transparente">
+
+                     <content>
+                  <VBox spacing="14" styleClass="pagina">
+                     <padding><Insets top="24" right="28" bottom="24" left="28"/></padding>
+                     <children>
+                        <VBox spacing="2">
+                           <children>
+                              <Label text="Comprobantes" styleClass="titulo-seccion"/>
+                              <Label text="Revisa montos, pagos y saldos de cada comprobante." styleClass="pagina-subtitulo"/>
+                           </children>
+                        </VBox>
+                        <HBox spacing="12" alignment="BOTTOM_LEFT" styleClass="tarjeta">
+                           <padding><Insets top="14" right="18" bottom="14" left="18"/></padding>
+                           <children>
+                              <VBox spacing="4"><children><Label text="Valor a abonar" styleClass="campo-etiqueta"/><TextField fx:id="txtAbono" promptText="Ej. 150000" prefWidth="170"/></children></VBox>
+                              <Button text="Registrar abono" styleClass="boton-principal" prefHeight="36" onAction="#registrarAbono"/>
+                              <Label text="Selecciona un comprobante de la tabla y escribe el valor." styleClass="nota"/>
+                           </children>
+                        </HBox>
+                        <TableView fx:id="tblComprobantes" VBox.vgrow="ALWAYS" minHeight="200">
+                           <placeholder><Label text="No hay comprobantes para mostrar."/></placeholder>
+                           <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                           <columns>
+                              <TableColumn text="#" styleClass="col-centro" prefWidth="45" minWidth="40"/>
+                              <TableColumn text="Reserva" styleClass="col-centro" prefWidth="70"/>
+                              <TableColumn text="Cliente" prefWidth="140"/>
+                              <TableColumn text="Fecha" styleClass="col-centro" prefWidth="95"/>
+                              <TableColumn text="Monto" styleClass="col-derecha" prefWidth="100"/>
+                              <TableColumn text="Pagado" styleClass="col-derecha" prefWidth="100"/>
+                              <TableColumn text="Saldo" styleClass="col-derecha" prefWidth="100"/>
+                              <TableColumn text="Método" styleClass="col-centro" prefWidth="100"/>
+                              <TableColumn text="Estado" styleClass="col-centro" prefWidth="110"/>
+                           </columns>
+                        </TableView>
+                     </children>
+                  </VBox>
+                     </content>
+                  
+</ScrollPane>

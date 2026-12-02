@@ -36,21 +36,19 @@ public class TopHabitacionesController {
 
     @FXML
     void actualizar() {
-        Ui.ejecutar(() -> {
-            LocalDate hoy = LocalDate.now();
-            LocalDate desde = switch (String.valueOf(cmbPeriodo.getValue())) {
-                case "Últimos 30 días" -> hoy.minusDays(30);
-                case "Últimos 90 días" -> hoy.minusDays(90);
-                case "Este año" -> LocalDate.of(hoy.getYear(), 1, 1);
-                default -> null;
-            };
-            Integer limite = switch (String.valueOf(cmbCantidad.getValue())) {
-                case "Top 5" -> 5;
-                case "Top 10" -> 10;
-                default -> null;
-            };
-
-            List<ReportRows.RoomRanking> ranking = servicio.getRoomRanking(desde, limite);
+        LocalDate hoy = LocalDate.now();
+        LocalDate desde = switch (String.valueOf(cmbPeriodo.getValue())) {
+            case "Últimos 30 días" -> hoy.minusDays(30);
+            case "Últimos 90 días" -> hoy.minusDays(90);
+            case "Este año" -> LocalDate.of(hoy.getYear(), 1, 1);
+            default -> null;
+        };
+        Integer limite = switch (String.valueOf(cmbCantidad.getValue())) {
+            case "Top 5" -> 5;
+            case "Top 10" -> 10;
+            default -> null;
+        };
+        Ui.consultar(() -> servicio.getRoomRanking(desde, limite), ranking -> {
             vbTop.getChildren().clear();
             if (ranking.isEmpty() || ranking.stream().noneMatch(row -> row.reservations() > 0)) {
                 lblNota.setText("Todavía no hay reservas en este periodo para armar el ranking.");

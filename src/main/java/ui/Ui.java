@@ -6,6 +6,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.concurrent.Callable;
+import exceptions.InvalidDataException;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
@@ -17,6 +19,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 import model.Room;
+import model.LabelledEnum;
+import model.Invoice;
+import model.Reservation;
 
 /** Metodos de apoyo para las pantallas. */
 final class Ui {
@@ -41,43 +46,11 @@ final class Ui {
     }
 
     static String mensaje(Throwable error) {
-        String texto = error.getMessage() == null ? error.toString() : error.getMessage();
-        return texto
-                .replaceAll("(?i)que ya tuvo check-in", "que ya tiene la llegada registrada")
-                .replaceAll("(?i)hacer check-in", "registrar la llegada")
-                .replaceAll("(?i)hacer check-out", "registrar la salida")
-                .replaceAll("(?i)con check-in", "con llegada registrada")
-                .replaceAll("(?i)check-in", "llegada")
-                .replaceAll("(?i)check-out", "salida");
+        return error.getMessage() == null ? error.toString() : error.getMessage();
     }
 
     static String es(Object valor) {
-        if (!(valor instanceof Enum<?> e)) {
-            return String.valueOf(valor);
-        }
-        return switch (e.name()) {
-            case "ACTIVE" -> "Confirmada";
-            case "CHECKED_IN" -> "En el hotel";
-            case "CHECKED_OUT" -> "Finalizada";
-            case "CANCELLED" -> "Cancelada";
-            case "PENDING" -> "Pendiente";
-            case "PARTIALLY_PAID" -> "Pago parcial";
-            case "PAID" -> "Pagado";
-            case "REFUNDED" -> "Reembolsado";
-            case "VOIDED" -> "Anulado";
-            case "CASH" -> "Efectivo";
-            case "CARD" -> "Tarjeta";
-            case "TRANSFER" -> "Transferencia";
-            case "NEW" -> "Nuevo";
-            case "FREQUENT" -> "Frecuente";
-            case "VIP" -> "VIP";
-            case "SINGLE" -> "Sencilla";
-            case "DOUBLE" -> "Doble";
-            case "SUITE" -> "Suite";
-            case "RECEPTIONIST" -> "Recepcionista";
-            case "ADMIN" -> "Administrador";
-            default -> e.name();
-        };
+        return valor instanceof LabelledEnum labelled ? labelled.getLabel() : String.valueOf(valor);
     }
 
     static <E extends Enum<E>> StringConverter<E> conversor() {
@@ -140,6 +113,16 @@ final class Ui {
         }
     }
 
+    static <T> void consultar(Callable<T> consulta, Consumer<T> alCompletar) {
+        ejecutar(() -> {
+            try {
+                alCompletar.accept(consulta.call());
+            } catch (Exception error) {
+                throw new RuntimeException(mensaje(error), error);
+            }
+        });
+    }
+
     /** Aplica a una ventana emergente la hoja de estilos de la aplicacion y un icono propio. */
     private static void estilizar(Alert alerta, String claseFondo, String claseIcono) {
         alerta.getDialogPane().getStylesheets().add(Ui.class.getResource("/ui/estilos.css").toExternalForm());
@@ -162,9 +145,9 @@ final class Ui {
     }
 
     static <T> void columnaEstado(TableView<T> tabla, int indice, Function<T, Object> valor) {
-        columna(tabla, indice, valor);
         @SuppressWarnings("unchecked")
         TableColumn<T, String> col = (TableColumn<T, String>) tabla.getColumns().get(indice);
+        col.setCellValueFactory(celda -> new SimpleStringProperty(es(valor.apply(celda.getValue()))));
         col.setCellFactory(c -> new TableCell<>() {
             @Override
             protected void updateItem(String texto, boolean vacio) {
@@ -175,15 +158,34 @@ final class Ui {
                     return;
                 }
                 Label etiqueta = new Label(texto);
-                etiqueta.getStyleClass().addAll("badge", claseEstado(texto));
+                T fila = getTableRow() == null ? null : getTableRow().getItem();
+                Object estado = fila == null ? texto : valor.apply(fila);
+                etiqueta.getStyleClass().addAll("badge", claseEstado(estado));
                 setText(null);
                 setGraphic(etiqueta);
             }
         });
     }
 
-    static String claseEstado(String estado) {
-        return switch (estado) {
+    static String claseEstado(Object estado) {
+        if (estado instanceof Reservation.Status status) {
+            return switch (status) {
+                case CHECKED_IN -> "badge-ok";
+                case ACTIVE -> "badge-aviso";
+                case CHECKED_OUT -> "badge-neutro";
+                case CANCELLED -> "badge-malo";
+            };
+        }
+        if (estado instanceof Invoice.Status status) {
+            return switch (status) {
+                case PAID -> "badge-ok";
+                case PENDING -> "badge-aviso";
+                case PARTIALLY_PAID -> "badge-medio";
+                case REFUNDED, VOIDED -> "badge-neutro";
+            };
+        }
+        String texto = String.valueOf(estado);
+        return switch (texto) {
             case "En el hotel", "Pagado", "Disponible", "Operativa" -> "badge-ok";
             case "Confirmada", "Pendiente" -> "badge-aviso";
             case "Pago parcial" -> "badge-medio";
@@ -206,7 +208,7 @@ final class Ui {
         try {
             return Double.parseDouble(texto.trim().replace(",", "."));
         } catch (RuntimeException error) {
-            throw new IllegalArgumentException(nombre + " debe ser un numero.");
+            throw new InvalidDataException(nombre + " debe ser un numero.");
         }
     }
 }

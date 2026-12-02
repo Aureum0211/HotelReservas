@@ -1,6 +1,7 @@
 package validation;
 
 import exceptions.InvalidDataException;
+import java.time.LocalDate;
 
 /** Validaciones generales utilizadas por los modelos. */
 public final class Validator {
@@ -32,16 +33,23 @@ public final class Validator {
         return value;
     }
 
+    public static void requireDateRange(LocalDate checkIn, LocalDate checkOut) {
+        requireNonNull(checkIn, "La fecha de entrada");
+        requireNonNull(checkOut, "La fecha de salida");
+        if (!checkOut.isAfter(checkIn)) {
+            throw new InvalidDataException("La fecha de salida debe ser posterior a la de entrada.");
+        }
+    }
+
+    public static void requireOptionalPeriod(LocalDate from, LocalDate to) {
+        if (from != null && to != null && to.isBefore(from)) {
+            throw new InvalidDataException("La fecha final no puede ser anterior a la fecha inicial.");
+        }
+    }
+
     public static double requirePositive(double value, String field) {
         if (!Double.isFinite(value) || value <= 0) {
             throw new InvalidDataException(field + " debe ser un numero mayor que cero.");
-        }
-        return value;
-    }
-
-    public static double requirePercentage(double value, String field) {
-        if (!Double.isFinite(value) || value <= 0 || value >= 100) {
-            throw new InvalidDataException(field + " debe ser mayor que 0 y menor que 100.");
         }
         return value;
     }

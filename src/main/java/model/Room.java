@@ -3,16 +3,15 @@ package model;
 import validation.Validator;
 
 /** Datos de una habitacion del hotel. */
-public class Room implements Identifiable {
+public class Room {
 
     /** Tipos de habitacion disponibles. */
-    public enum Type {
-        
-        SINGLE,
-        
-        DOUBLE,
-        
-        SUITE
+    public enum Type implements LabelledEnum {
+        SINGLE("Sencilla"), DOUBLE("Doble"), SUITE("Suite");
+
+        private final String label;
+        Type(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
     private final int id;
@@ -40,7 +39,6 @@ public class Room implements Identifiable {
 
     public boolean isUnderMaintenance() { return underMaintenance; }
 
-    @Override
     public int getId() { return id; }
 
     public String getNumber() { return number; }

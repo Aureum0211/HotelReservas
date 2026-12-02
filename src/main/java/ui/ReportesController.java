@@ -23,7 +23,7 @@ import javafx.stage.FileChooser;
 /** Controlador de la pantalla de reportes. */
 public class ReportesController {
 
-    @FXML private ComboBox<String> cmbReporte;
+    @FXML private ComboBox<ReportePresenter.Tipo> cmbReporte;
     @FXML private DatePicker dpDesde;
     @FXML private DatePicker dpHasta;
     @FXML private Label lblResumen;
@@ -31,19 +31,23 @@ public class ReportesController {
     @FXML private BarChart<String, Number> grafico;
     @FXML private VBox cajaGrafico;
 
-    private Reportes.Reporte actual;
+    private ReportePresenter.Reporte actual;
 
     @FXML
     private void initialize() {
-        cmbReporte.getItems().addAll(Reportes.TIPOS);
-        cmbReporte.setValue(Reportes.TIPOS.get(0));
+        cmbReporte.getItems().addAll(ReportePresenter.TIPOS);
+        cmbReporte.setConverter(Ui.conversor());
+        cmbReporte.setValue(ReportePresenter.TIPOS.get(0));
         lblResumen.setText("Elige un reporte y pulsa \"Generar reporte\". Las fechas son opcionales.");
     }
 
     @FXML
     private void generar() {
-        Ui.ejecutar(() -> {
-            actual = Reportes.generar(cmbReporte.getValue(), Sesion.servicio, Sesion.usuario, dpDesde.getValue(), dpHasta.getValue());
+        ReportePresenter.Tipo tipo = cmbReporte.getValue();
+        LocalDate desde = dpDesde.getValue();
+        LocalDate hasta = dpHasta.getValue();
+        Ui.consultar(() -> ReportePresenter.generar(tipo, Sesion.servicio, Sesion.usuario, desde, hasta), reporte -> {
+            actual = reporte;
             tblReporte.getColumns().clear();
             for (int i = 0; i < actual.columnas().length; i++) {
                 final int indice = i;
@@ -98,7 +102,7 @@ public class ReportesController {
         }
         FileChooser selector = new FileChooser();
         selector.setTitle("Guardar reporte");
-        selector.setInitialFileName("reporte-" + cmbReporte.getValue().toLowerCase().replace(' ', '-')
+        selector.setInitialFileName("reporte-" + cmbReporte.getValue().getLabel().toLowerCase().replace(' ', '-')
                 + "-" + LocalDate.now() + ".csv");
         selector.getExtensionFilters().add(new FileChooser.ExtensionFilter("Archivo CSV (Excel)", "*.csv"));
         File archivo = selector.showSaveDialog(Sesion.ventana);

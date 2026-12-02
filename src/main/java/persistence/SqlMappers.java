@@ -3,6 +3,7 @@ package persistence;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import exceptions.DataAccessException;
 import model.Client;
 import model.Employee;
 import model.Invoice;
@@ -36,8 +37,7 @@ public final class SqlMappers {
             @Override public Employee read(ResultSet rs) throws SQLException {
                 Employee employee = new Employee(rs.getInt("id"), rs.getString("nombre"), rs.getString("documento"),
                         rs.getString("correo"), rs.getString("telefono"), rs.getString("ciudad"),
-                        Employee.Role.valueOf(rs.getString("rol")), rs.getString("usuario"),
-                        rs.getString("contrasena"));
+                        Employee.Role.valueOf(rs.getString("rol")), rs.getString("usuario"));
                 if (rs.getInt("activo") == 0) employee.deactivate();
                 return employee;
             }
@@ -73,11 +73,11 @@ public final class SqlMappers {
                 int guests = rs.getInt("huespedes");
                 Reservation.Status status = Reservation.Status.valueOf(rs.getString("estado"));
                 Client client = clients.findById(clientId)
-                        .orElseThrow(() -> new IllegalStateException(missing("el cliente", clientId)));
+                        .orElseThrow(() -> new DataAccessException(missing("el cliente", clientId)));
                 Employee employee = noEmployee ? null : employees.findById(employeeId)
-                        .orElseThrow(() -> new IllegalStateException(missing("el trabajador", employeeId)));
+                        .orElseThrow(() -> new DataAccessException(missing("el trabajador", employeeId)));
                 Room room = rooms.findById(roomId)
-                        .orElseThrow(() -> new IllegalStateException(missing("la habitacion", roomId)));
+                        .orElseThrow(() -> new DataAccessException(missing("la habitacion", roomId)));
                 return new Reservation(id, client, employee, room, checkIn, checkOut, pricePerNight, total,
                         guests, status);
             }
@@ -97,7 +97,7 @@ public final class SqlMappers {
                 double refund = rs.getDouble("reembolso");
                 double paid = rs.getDouble("pagado");
                 Reservation reservation = reservations.findById(reservationId)
-                        .orElseThrow(() -> new IllegalStateException(missing("la reserva", reservationId)));
+                        .orElseThrow(() -> new DataAccessException(missing("la reserva", reservationId)));
                 return new Invoice(id, reservation, issueDate, amount, method, status, refund, paid);
             }
         };

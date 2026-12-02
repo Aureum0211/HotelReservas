@@ -3,7 +3,6 @@ package ui;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
-import java.sql.Connection;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -13,18 +12,19 @@ import javafx.scene.image.Image;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.stage.Stage;
-import persistence.Database;
-import service.HotelService;
+import persistence.HotelPersistence;
 
 /** Configura la aplicacion y muestra la pantalla inicial. */
 public class AppFxml extends Application {
+    private HotelPersistence persistence;
 
     @Override
     public void start(Stage stage) {
         Sesion.ventana = stage;
         stage.setTitle("Hotel - Sistema de reservas");
         try {
-            Sesion.servicio = crearServicio();
+            persistence = crearServicio();
+            Sesion.servicio = persistence.service();
         } catch (RuntimeException error) {
             Alert alerta = new Alert(Alert.AlertType.ERROR, Ui.mensaje(error), ButtonType.OK);
             alerta.setHeaderText("No se pudo conectar a la base de datos");
@@ -67,24 +67,14 @@ public class AppFxml extends Application {
         }
     }
 
-    private HotelService crearServicio() {
-        Connection connection = Database.open(Path.of("db.properties"));
-        try {
-            return HotelService.forConnection(connection);
-        } catch (RuntimeException error) {
-            try {
-                connection.close();
-            } catch (java.sql.SQLException closeError) {
-                error.addSuppressed(closeError);
-            }
-            throw error;
-        }
+    private HotelPersistence crearServicio() {
+        return HotelPersistence.open(Path.of("db.properties"));
     }
 
     @Override
     public void stop() throws Exception {
-        if (Sesion.servicio != null) {
-            Sesion.servicio.close();
+        if (persistence != null) {
+            persistence.close();
         }
     }
 }

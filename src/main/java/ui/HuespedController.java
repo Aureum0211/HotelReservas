@@ -2,6 +2,7 @@ package ui;
 
 import java.time.LocalDate;
 import java.util.List;
+import exceptions.InvalidDataException;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -24,6 +25,7 @@ import service.HotelService;
 
 /** Controlador de la seccion de huespedes. */
 public class HuespedController {
+    private record HabitacionEstimacion(Room room, double total) { }
 
     @FXML private TextField txtDocumento;
     @FXML private Label lblSaludo;
@@ -65,8 +67,9 @@ public class HuespedController {
 
     @FXML
     private void ingresar() {
-        Ui.ejecutar(() -> {
-            Sesion.huesped = servicio.findClientByDocument(txtDocumento.getText());
+        String documento = txtDocumento.getText();
+        Ui.consultar(() -> servicio.findClientByDocument(documento), cliente -> {
+            Sesion.huesped = cliente;
             mostrarSaludo();
             actualizarMisReservas();
         });
@@ -74,17 +77,12 @@ public class HuespedController {
 
     private void mostrarSaludo() {
         Client c = Sesion.huesped;
-        String descuento = switch (c.getCategory()) {
-            case FREQUENT -> " - 5% de descuento";
-            case VIP -> " - 15% de descuento";
-            default -> "";
-        };
-        lblSaludo.setText("Hola, " + c.getName() + " (cliente " + Ui.es(c.getCategory()) + descuento + ")");
+        lblSaludo.setText("Hola, " + c.getName() + " (cliente " + Ui.es(c.getCategory()) + ")");
     }
 
     private Client requerirHuesped() {
         if (Sesion.huesped == null) {
-            throw new IllegalArgumentException("Primero escribe tu documento y pulsa Ingresar "
+            throw new InvalidDataException("Primero escribe tu documento y pulsa Ingresar "
                     + "(si es tu primera vez, usa la pestana Registrarme).");
         }
         return Sesion.huesped;
@@ -93,29 +91,37 @@ public class HuespedController {
     // ------------------------------------------------------------------ buscar y reservar
 
     private void buscar() {
-        try {
-            List<Room> libres = servicio.findAvailableRooms(
-                    dpEntrada.getValue(), dpSalida.getValue(), spPersonas.getValue());
-            long noches = Ui.noches(dpEntrada.getValue(), dpSalida.getValue());
+        LocalDate entrada = dpEntrada.getValue();
+        LocalDate salida = dpSalida.getValue();
+        int personas = spPersonas.getValue();
+        if (entrada == null || salida == null || !salida.isAfter(entrada)) {
             flpLibres.getChildren().clear();
-            if (libres.isEmpty()) {
+            lblResumen.setText("");
+            return;
+        }
+        long noches = Ui.noches(entrada, salida);
+        Client cliente = Sesion.huesped;
+        Client.Category category = cliente == null ? Client.Category.NEW : cliente.getCategory();
+        Ui.consultar(() -> servicio.findAvailableRooms(entrada, salida, personas).stream()
+                        .map(room -> new HabitacionEstimacion(room, servicio.calculateTotal(
+                                room.getPricePerNight(), Math.toIntExact(noches), category)))
+                        .toList(), estimaciones -> {
+            flpLibres.getChildren().clear();
+            if (estimaciones.isEmpty()) {
                 lblResumen.setText("");
                 flpLibres.getChildren().add(vacio("No hay habitaciones libres para esos datos",
                         "Prueba con otras fechas o con menos personas."));
                 return;
             }
-            lblResumen.setText(libres.size() + " habitación(es) libre(s) para " + noches + " noche(s).");
-            for (Room habitacion : libres) {
-                flpLibres.getChildren().add(tarjetaHabitacion(habitacion, noches));
+            lblResumen.setText(estimaciones.size() + " habitación(es) libre(s) para " + noches + " noche(s).");
+            for (HabitacionEstimacion estimate : estimaciones) {
+                flpLibres.getChildren().add(tarjetaHabitacion(estimate.room(), noches, estimate.total()));
             }
-        } catch (RuntimeException error) {
-            flpLibres.getChildren().clear();
-            lblResumen.setText(Ui.mensaje(error));
-        }
+        });
     }
 
     /** Tarjeta de una habitacion libre: numero, tipo, capacidad, precio por noche, total y boton Reservar. */
-    private Node tarjetaHabitacion(Room h, long noches) {
+    private Node tarjetaHabitacion(Room h, long noches, double totalEstimado) {
         Label caption = new Label("HABITACIÓN");
         caption.getStyleClass().add("hab-caption");
         Label numero = new Label(h.getNumber());
@@ -146,11 +152,9 @@ public class HuespedController {
         HBox filaCapacidad = new HBox(8, persona, capacidad);
         filaCapacidad.setAlignment(Pos.CENTER_LEFT);
 
-        Label total = new Label("Estadía de " + noches + (noches == 1 ? " noche: " : " noches: ")
-                + Ui.dinero(h.getPricePerNight() * noches));
+        Label total = new Label("Total estimado para " + noches + (noches == 1 ? " noche: " : " noches: ")
+                + Ui.dinero(totalEstimado));
         total.getStyleClass().add("hab-total");
-        Label sinDescuento = new Label("sin descuentos");
-        sinDescuento.getStyleClass().add("hab-dato");
 
         Button reservar = new Button("Reservar");
         reservar.getStyleClass().addAll("boton-principal", "boton-ancho");
@@ -158,7 +162,7 @@ public class HuespedController {
         reservar.setPrefHeight(38);
         reservar.setOnAction(e -> reservar(h));
 
-        VBox cuerpo = new VBox(8, filaPrecio, filaCapacidad, total, sinDescuento, reservar);
+        VBox cuerpo = new VBox(8, filaPrecio, filaCapacidad, total, reservar);
         cuerpo.getStyleClass().add("hab-cuerpo");
         VBox.setMargin(reservar, new Insets(6, 0, 0, 0));
 
@@ -184,22 +188,18 @@ public class HuespedController {
     }
 
     private void reservar(Room habitacion) {
-        Ui.ejecutar(() -> {
-            Client cliente = requerirHuesped();
-            long noches = Ui.noches(dpEntrada.getValue(), dpSalida.getValue());
-            String pregunta = "Reservar la habitacion " + habitacion.getNumber() + " del "
-                    + Ui.fecha(dpEntrada.getValue()) + " al " + Ui.fecha(dpSalida.getValue())
-                    + " (" + noches + " noche(s)) para " + spPersonas.getValue() + " persona(s)?";
-            if (!Ui.confirmar(pregunta)) {
-                return;
-            }
-            Reservation r = servicio.createReservation(cliente.getId(), habitacion.getId(),
-                    dpEntrada.getValue(), dpSalida.getValue(), spPersonas.getValue(), null);
-            double base = r.getPricePerNight() * r.nights();
+        Client cliente = requerirHuesped();
+        LocalDate entrada = dpEntrada.getValue(), salida = dpSalida.getValue();
+        int personas = spPersonas.getValue();
+        long noches = Ui.noches(entrada, salida);
+        String pregunta = "Reservar la habitacion " + habitacion.getNumber() + " del "
+                + Ui.fecha(entrada) + " al " + Ui.fecha(salida)
+                + " (" + noches + " noche(s)) para " + personas + " persona(s)?";
+        if (!Ui.confirmar(pregunta)) return;
+        Ui.consultar(() -> servicio.createReservation(cliente.getId(), habitacion.getId(),
+                entrada, salida, personas, null), r -> {
             Ui.info("Reserva #" + r.getId() + " creada correctamente.\n\n"
                     + "Noches: " + r.nights() + "\n"
-                    + "Precio sin descuento: " + Ui.dinero(base) + "\n"
-                    + "Descuento aplicado: " + Ui.dinero(base - r.getTotal()) + "\n"
                     + "Total a pagar: " + Ui.dinero(r.getTotal()) + "\n\n"
                     + "Para pagar, acércate a recepción.");
             buscar();
@@ -218,8 +218,9 @@ public class HuespedController {
                             + "Si es tu primera vez, usa la pestaña Registrarme."));
             return;
         }
-        Ui.ejecutar(() -> {
-            List<Reservation> mias = servicio.getReservationsOf(Sesion.huesped.getId());
+        int clientId = Sesion.huesped.getId();
+        Ui.consultar(() -> servicio.getReservationsOf(clientId), mias -> {
+            vbMisReservas.getChildren().clear();
             if (mias.isEmpty()) {
                 vbMisReservas.getChildren().add(vacio("Aún no tienes reservas",
                         "Cuando reserves una habitación, aparecerá aquí."));
@@ -283,14 +284,12 @@ public class HuespedController {
     }
 
     private void cancelarReserva(Reservation r) {
-        Ui.ejecutar(() -> {
-            Client cliente = requerirHuesped();
-            if (Ui.confirmar("Cancelar tu reserva #" + r.getId() + " (habitacion " + r.getRoom().getNumber() + ")?")) {
-                servicio.cancelGuestReservation(cliente.getId(), r.getId());
-                Ui.info("Reserva cancelada.");
-                buscar();
-                actualizarMisReservas();
-            }
+        Client cliente = requerirHuesped();
+        if (!Ui.confirmar("Cancelar tu reserva #" + r.getId() + " (habitación " + r.getRoom().getNumber() + ")?")) return;
+        Ui.consultar(() -> { servicio.cancelGuestReservation(cliente.getId(), r.getId()); return null; }, ignored -> {
+            Ui.info("Reserva cancelada.");
+            buscar();
+            actualizarMisReservas();
         });
     }
 
@@ -298,9 +297,9 @@ public class HuespedController {
 
     @FXML
     private void registrarme() {
-        Ui.ejecutar(() -> {
-            Client c = servicio.registerGuest(txtNombre.getText(), txtDocRegistro.getText(),
-                    txtCorreo.getText(), txtTelefono.getText(), txtCiudad.getText());
+        String nombre = txtNombre.getText(), documento = txtDocRegistro.getText();
+        String correo = txtCorreo.getText(), telefono = txtTelefono.getText(), ciudad = txtCiudad.getText();
+        Ui.consultar(() -> servicio.registerGuest(nombre, documento, correo, telefono, ciudad), c -> {
             Ui.info("Registro exitoso. Tu codigo de cliente es " + c.getId() + ".\nYa puedes reservar.");
             txtDocumento.setText(c.getDocumentNumber());
             Sesion.huesped = c;
