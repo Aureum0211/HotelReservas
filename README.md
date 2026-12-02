@@ -1,66 +1,74 @@
 # HotelReservas
 
-Sistema de gestión hotelera desarrollado para facilitar la administración de habitaciones, clientes, reservas y comprobantes. Permite gestionar las operaciones principales de un hotel mediante una interfaz gráfica y almacenar la información en una base de datos Oracle.
+HotelReservas es una aplicación de escritorio para apoyar algunas tareas de un hotel. Permite gestionar huéspedes, trabajadores, habitaciones, reservas, comprobantes y reportes. Se desarrolló como proyecto académico con Java, JavaFX y Oracle Database.
+
+## Funciones principales
+
+- Inicio de sesión de trabajadores y acceso de huéspedes.
+- Registro de clientes, trabajadores y habitaciones.
+- Consulta de habitaciones disponibles y creación o cancelación de reservas.
+- Registro de llegadas, salidas, comprobantes y abonos.
+- Control del mantenimiento de habitaciones.
+- Consulta de reportes y exportación a CSV.
 
 ## Tecnologías
 
-- **Java 17:** lenguaje de programación.
-- **JavaFX:** desarrollo de la interfaz gráfica.
-- **Oracle Database:** almacenamiento de la información.
-- **PL/SQL:** procedimientos, funciones y validaciones de la base de datos.
-- **JDBC:** conexión entre Java y Oracle.
-- **Maven:** administración de dependencias y ejecución del proyecto.
+- Java 17 y JavaFX para la aplicación de escritorio.
+- JDBC para la conexión con Oracle Database.
+- PL/SQL para las operaciones y reglas principales del sistema.
+- Maven para administrar dependencias y ejecutar la aplicación.
+- JUnit 5 para algunas pruebas de las clases Java.
 
-## Arquitectura
+## Organización del código
 
-El proyecto utiliza una arquitectura por capas que separa la interfaz gráfica, la lógica de aplicación, el acceso a datos y los modelos.
+El código se divide en paquetes para separar sus responsabilidades:
 
-- **UI:** pantallas y controladores JavaFX.
-- **Service:** coordinación de las operaciones del sistema.
-- **Persistence:** conexión y comunicación con Oracle.
-- **Model:** clases que representan los datos del sistema.
+- `ui`: ventanas JavaFX y sus controladores.
+- `service`: `HotelService` sirve como entrada para los controladores y coordina servicios más pequeños, como `PersonService`, `RoomService`, `ReservationService`, `InvoiceService` y `ReportService`.
+- `persistence`: conexión JDBC, consultas, mapeo de resultados y llamadas a Oracle.
+- `model`: clases de personas, habitaciones, reservas, comprobantes e informes.
+- `validation` y `exceptions`: validaciones y errores utilizados por la aplicación.
+- `oracle`: script de instalación del esquema de la base de datos.
 
-## Base de datos
-
-El sistema utiliza Oracle Database para almacenar la información de clientes, trabajadores, habitaciones, reservas y comprobantes.
-
-La lógica de las operaciones se complementa con paquetes, funciones y triggers desarrollados en PL/SQL.
-
-El esquema se encuentra en el siguiente archivo:
-
-[`HotelReservas_Esquema_Simplificado.sql`](./oracle/HotelReservas_Esquema_Simplificado.sql)
-
-Para preparar la base de datos:
-
-1. Crear y configurar el esquema Oracle `HOTEL`.
-2. Abrir el archivo SQL en SQL Developer y ejecutarlo conectado con el usuario `HOTEL`.
-3. Configurar los datos de conexión en `db.properties`.
+En general, una solicitud pasa de la interfaz a `HotelService`, luego al servicio correspondiente y a la capa de persistencia. Las consultas se hacen mediante repositorios JDBC. Las operaciones del negocio que cambian información y varias validaciones se ejecutan en Oracle usando paquetes PL/SQL.
 
 ## Requisitos
 
 - JDK 17 o superior.
 - Apache Maven.
-- Oracle Database 21c XE o compatible.
-- Esquema Oracle configurado para el proyecto.
+- Una instancia de Oracle Database accesible desde el equipo.
+- El esquema de HotelReservas instalado en esa instancia.
 
-## Configuración y ejecución
+## Preparar la base de datos
 
-1. Clonar o descargar el repositorio.
-2. Configurar `db.properties` con los datos de conexión a Oracle.
-3. Abrir una terminal en la carpeta del proyecto.
-4. Ejecutar:
+1. Crear un usuario/esquema para el proyecto en Oracle.
+2. Abrir [`oracle/HotelReservas_Esquema_Simplificado.sql`](./oracle/HotelReservas_Esquema_Simplificado.sql) desde SQL Developer y ejecutarlo conectado con ese esquema.
+3. Confirmar que la ejecución del script finalice correctamente antes de iniciar la aplicación.
+
+El script crea las tablas y objetos PL/SQL necesarios. Debe ejecutarse una vez para instalar el esquema; no se ejecuta automáticamente desde Java.
+
+## Configurar y ejecutar
+
+1. Copiar [`db.properties.example`](./db.properties.example) en la carpeta principal del proyecto y llamar a la copia `db.properties`.
+2. Editar `db.properties` con la dirección de Oracle, el nombre del servicio, el usuario y la contraseña del esquema. El archivo debe quedar al mismo nivel que `pom.xml`.
+3. En NetBeans, abrir el proyecto como proyecto Maven, esperar a que cargue sus dependencias y elegir **Run** para iniciar la aplicación.
+
+También se puede iniciar con Maven desde la carpeta del proyecto:
 
 ```bash
-mvn clean javafx:run
+mvn javafx:run
 ```
 
-## Funcionalidades
+No se debe subir `db.properties` al repositorio porque contiene credenciales. La plantilla de configuración no contiene una contraseña real.
 
-- Inicio de sesión para trabajadores y acceso de huéspedes.
-- Registro y consulta de clientes.
-- Administración de habitaciones.
-- Creación, consulta y cancelación de reservas.
-- Gestión de comprobantes y pagos.
-- Control de mantenimiento de habitaciones.
-- Generación de reportes administrativos.
-- Exportación de reportes en formato CSV.
+## Pruebas
+
+Hay pruebas JUnit en `src/test/java`. En NetBeans se pueden ejecutar desde la opción **Test** del proyecto. Si el IDE marca como desconocidas las clases de JUnit, primero hay que recargar las dependencias del proyecto Maven. Las pruebas Java no reemplazan la comprobación de conexión con Oracle ni la revisión manual de las pantallas.
+
+## Documentación
+
+- [Descripción del diseño](./docs/analisis.md)
+- [Diagrama de clases](./docs/class-diagram.md)
+- [Diagrama de capas](./docs/layers-diagram.md)
+- [Diagrama de jerarquías](./docs/hierarchy-diagram.md)
+- [Documento del proyecto](./docs/HotelReservas_Documentacion_Parte_I_estudiante.docx)
