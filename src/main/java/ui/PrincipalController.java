@@ -2,6 +2,7 @@ package ui;
 
 import java.time.LocalDate;
 import java.util.List;
+import exceptions.InvalidDataException;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -77,7 +78,7 @@ public class PrincipalController {
     @FXML private Label lblResumenReserva;
     @FXML private Label lblAviso;
     @FXML private TextField txtBuscarReserva;
-    @FXML private ComboBox<String> cmbFiltroEstado;
+    @FXML private ComboBox<Reservation.Status> cmbFiltroEstado;
     @FXML private ComboBox<Invoice.PaymentMethod> cmbMetodo;
     @FXML private TableView<Reservation> tblReservas;
 
@@ -118,9 +119,9 @@ public class PrincipalController {
     @FXML private TextField txtEmpUsuario;
     @FXML private PasswordField txtEmpClave;
 
-    private final HotelService servicio = Sesion.servicio;
-    private final Employee usuario = Sesion.usuario;
-    private final boolean esAdmin = usuario.getRole().isAtLeast(Employee.Role.ADMIN);
+    private HotelService servicio;
+    private Employee usuario;
+    private boolean esAdmin;
 
     private List<Reservation> reservas = List.of();
     private List<Client> clientes = List.of();
@@ -129,6 +130,13 @@ public class PrincipalController {
 
     @FXML
     private void initialize() {
+        if (Sesion.usuario == null || Sesion.servicio == null) {
+            AppFxml.irBienvenida();
+            return;
+        }
+        servicio = Sesion.servicio;
+        usuario = Sesion.usuario;
+        esAdmin = usuario.getRole().isAtLeast(Employee.Role.ADMIN);
         String rol = Ui.es(usuario.getRole());
         lblUsuario.setText(usuario.getName().equalsIgnoreCase(rol) ? rol : usuario.getName() + "  ·  " + rol);
 
@@ -164,8 +172,12 @@ public class PrincipalController {
         cmbEmpRol.setValue(Employee.Role.RECEPTIONIST);
         cmbEmpRol.setConverter(Ui.conversor());
         cmbHabitacion.setConverter(Ui.conversorHabitacion());
-        cmbFiltroEstado.getItems().addAll("Todos", "Confirmada", "En el hotel", "Finalizada", "Cancelada");
-        cmbFiltroEstado.setValue("Todos");
+        cmbFiltroEstado.getItems().addAll(Reservation.Status.values());
+        cmbFiltroEstado.setConverter(new javafx.util.StringConverter<>() {
+            @Override public String toString(Reservation.Status status) { return status == null ? "Todos" : Ui.es(status); }
+            @Override public Reservation.Status fromString(String text) { return null; }
+        });
+        cmbFiltroEstado.setValue(null);
 
         // Fechas por defecto.
         dpEntrada.setValue(LocalDate.now());
@@ -191,7 +203,7 @@ public class PrincipalController {
         Ui.columna(tblReservas, 5, r -> r.getGuests());
         Ui.columna(tblReservas, 6, r -> Ui.dinero(r.getTotal()));
         Ui.columna(tblReservas, 7, r -> r.getEmployee() == null ? "Huésped" : r.getEmployee().getName());
-        Ui.columnaEstado(tblReservas, 8, r -> Ui.es(r.getStatus()));
+        Ui.columnaEstado(tblReservas, 8, Reservation::getStatus);
 
         Ui.columna(tblClientes, 0, c -> c.getId());
         Ui.columna(tblClientes, 1, c -> c.getName());
@@ -217,7 +229,7 @@ public class PrincipalController {
         Ui.columna(tblComprobantes, 5, i -> Ui.dinero(i.getPaidAmount()));
         Ui.columna(tblComprobantes, 6, i -> Ui.dinero(i.getBalance()));
         Ui.columna(tblComprobantes, 7, i -> Ui.es(i.getPaymentMethod()));
-        Ui.columnaEstado(tblComprobantes, 8, i -> Ui.es(i.getStatus()));
+        Ui.columnaEstado(tblComprobantes, 8, Invoice::getStatus);
 
         Ui.columna(tblTrabajadores, 0, e -> e.getId());
         Ui.columna(tblTrabajadores, 1, e -> e.getName());
@@ -285,7 +297,7 @@ public class PrincipalController {
                     HBox.setHgrow(texto, Priority.ALWAYS);
                     String estado = Ui.es(r.getStatus());
                     Label etiqueta = new Label(estado);
-                    etiqueta.getStyleClass().addAll("badge", Ui.claseEstado(estado));
+                    etiqueta.getStyleClass().addAll("badge", Ui.claseEstado(r.getStatus()));
                     HBox fila = new HBox(8, texto, etiqueta);
                     fila.setAlignment(Pos.CENTER_LEFT);
                     fila.getStyleClass().add("reciente-fila");
@@ -322,15 +334,12 @@ public class PrincipalController {
             Client cliente = cmbCliente.getValue();
             Room habitacion = cmbHabitacion.getValue();
             if (cliente == null || habitacion == null) {
-                throw new IllegalArgumentException("Elige un cliente y una habitacion.");
+                throw new InvalidDataException("Elige un cliente y una habitacion.");
             }
             Reservation r = servicio.createReservation(cliente.getId(), habitacion.getId(),
                     dpEntrada.getValue(), dpSalida.getValue(), spPersonas.getValue(), usuario);
-            double base = r.getPricePerNight() * r.nights();
             Ui.info("Reserva #" + r.getId() + " creada correctamente.\n\n"
                     + "Noches: " + r.nights() + "\n"
-                    + "Precio sin descuento: " + Ui.dinero(base) + "\n"
-                    + "Descuento aplicado: " + Ui.dinero(base - r.getTotal()) + "\n"
                     + "Total a pagar: " + Ui.dinero(r.getTotal()));
             refrescar();
         });
@@ -379,9 +388,9 @@ public class PrincipalController {
 
     private void filtrarReservas() {
         String texto = txtBuscarReserva.getText() == null ? "" : txtBuscarReserva.getText().trim().toLowerCase();
-        String estado = cmbFiltroEstado.getValue();
+        Reservation.Status estado = cmbFiltroEstado.getValue();
         tblReservas.getItems().setAll(reservas.stream()
-                .filter(r -> estado == null || estado.equals("Todos") || estado.equals(Ui.es(r.getStatus())))
+                .filter(r -> estado == null || estado == r.getStatus())
                 .filter(r -> texto.isEmpty()
                         || r.getClient().getName().toLowerCase().contains(texto)
                         || String.valueOf(r.getRoom().getNumber()).toLowerCase().contains(texto))
@@ -407,9 +416,13 @@ public class PrincipalController {
             lblResumenReserva.setText("");
             return;
         }
-        lblResumenReserva.setText(noches + " noche(s) x " + Ui.dinero(h.getPricePerNight()) + " = "
-                + Ui.dinero(noches * h.getPricePerNight())
-                + "  (los descuentos por estadia larga o categoria se aplican al confirmar)");
+        Client cliente = cmbCliente.getValue();
+        if (cliente == null) {
+            lblResumenReserva.setText("");
+            return;
+        }
+        double total = servicio.calculateTotal(h.getPricePerNight(), Math.toIntExact(noches), cliente.getCategory());
+        lblResumenReserva.setText(noches + " noche(s) · total estimado: " + Ui.dinero(total));
     }
 
     // ------------------------------------------------------------------ clientes

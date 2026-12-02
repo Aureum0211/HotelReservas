@@ -3,8 +3,10 @@ package ui;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import exceptions.InvalidDataException;
 import model.Employee;
 import model.ReportRows;
+import model.LabelledEnum;
 import service.HotelService;
 
 /** Prepara los resultados de reportes para mostrarlos. */
@@ -20,26 +22,32 @@ final class ReportePresenter {
         }
     }
 
-    static final List<String> TIPOS = List.of(
-            "Reservas por estado",
-            "Ingresos por mes",
-            "Uso de habitaciones",
-            "Mejores clientes",
-            "Saldos pendientes");
+    enum Tipo implements LabelledEnum {
+        RESERVAS_POR_ESTADO("Reservas por estado"),
+        INGRESOS_POR_MES("Ingresos por mes"),
+        USO_DE_HABITACIONES("Uso de habitaciones"),
+        MEJORES_CLIENTES("Mejores clientes"),
+        SALDOS_PENDIENTES("Saldos pendientes");
+
+        private final String label;
+        Tipo(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
+    }
+
+    static final List<Tipo> TIPOS = List.of(Tipo.values());
 
     private ReportePresenter() { }
 
-    static Reporte generar(String tipo, HotelService servicio, Employee actor, LocalDate desde, LocalDate hasta) {
+    static Reporte generar(Tipo tipo, HotelService servicio, Employee actor, LocalDate desde, LocalDate hasta) {
         if (tipo == null) {
-            throw new IllegalArgumentException("Elige el reporte que quieres generar.");
+            throw new InvalidDataException("Elige el reporte que quieres generar.");
         }
         return switch (tipo) {
-            case "Reservas por estado" -> reservasPorEstado(servicio, actor, desde, hasta);
-            case "Ingresos por mes" -> ingresosPorMes(servicio, actor, desde, hasta);
-            case "Uso de habitaciones" -> usoDeHabitaciones(servicio, actor, desde, hasta);
-            case "Mejores clientes" -> mejoresClientes(servicio, actor, desde, hasta);
-            case "Saldos pendientes" -> saldosPendientes(servicio, actor, desde, hasta);
-            default -> throw new IllegalArgumentException("Reporte desconocido: " + tipo);
+            case RESERVAS_POR_ESTADO -> reservasPorEstado(servicio, actor, desde, hasta);
+            case INGRESOS_POR_MES -> ingresosPorMes(servicio, actor, desde, hasta);
+            case USO_DE_HABITACIONES -> usoDeHabitaciones(servicio, actor, desde, hasta);
+            case MEJORES_CLIENTES -> mejoresClientes(servicio, actor, desde, hasta);
+            case SALDOS_PENDIENTES -> saldosPendientes(servicio, actor, desde, hasta);
         };
     }
 

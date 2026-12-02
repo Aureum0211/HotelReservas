@@ -6,13 +6,12 @@ import validation.Validator;
 public class Room {
 
     /** Tipos de habitacion disponibles. */
-    public enum Type {
-        
-        SINGLE,
-        
-        DOUBLE,
-        
-        SUITE
+    public enum Type implements LabelledEnum {
+        SINGLE("Sencilla"), DOUBLE("Doble"), SUITE("Suite");
+
+        private final String label;
+        Type(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
     private final int id;

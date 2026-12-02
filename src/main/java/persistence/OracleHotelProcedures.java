@@ -1,6 +1,7 @@
 package persistence;
 
 import exceptions.BusinessRuleException;
+import exceptions.DataAccessException;
 import exceptions.InvalidDataException;
 import exceptions.ResourceNotFoundException;
 import java.math.BigDecimal;
@@ -380,6 +381,9 @@ public final class OracleHotelProcedures implements HotelProcedures {
         if (lineEnd >= 0) text = text.substring(0, lineEnd);
         return text.trim();
     }
-    private static exceptions.DataAccessException fail(String action, SQLException error) {
-        return new exceptions.DataAccessException("No se pudo " + action + ": " + error.getMessage(), error);
-    }}
+
+    private static DataAccessException fail(String action, SQLException error) {
+        return new DataAccessException("No se pudo " + action + ".", error);
+    }
+}
+

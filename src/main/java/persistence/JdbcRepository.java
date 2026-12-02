@@ -1,7 +1,5 @@
 package persistence;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -9,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import exceptions.DataAccessException;
 
 /** Repositorio JDBC para consultar datos. */
 public class JdbcRepository<T> implements Repository<T> {
@@ -46,7 +45,7 @@ public class JdbcRepository<T> implements Repository<T> {
         }
     }
 
-    private UncheckedIOException fail(String action, SQLException error) {
-        return new UncheckedIOException("No se pudo " + action + ": " + error.getMessage(), new IOException(error));
+    private DataAccessException fail(String action, SQLException error) {
+        return new DataAccessException("No se pudo " + action + ".", error);
     }
 }

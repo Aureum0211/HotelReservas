@@ -8,27 +8,22 @@ import validation.Validator;
 public class Invoice {
 
     /** Metodos de pago disponibles. */
-    public enum PaymentMethod {
-        
-        CASH,
-        
-        CARD,
-        
-        TRANSFER
+    public enum PaymentMethod implements LabelledEnum {
+        CASH("Efectivo"), CARD("Tarjeta"), TRANSFER("Transferencia");
+
+        private final String label;
+        PaymentMethod(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
     /** Estados de un comprobante. */
-    public enum Status {
-        
-        PENDING,
-        
-        PARTIALLY_PAID,
-        
-        PAID,
-        
-        REFUNDED,
-        
-        VOIDED
+    public enum Status implements LabelledEnum {
+        PENDING("Pendiente"), PARTIALLY_PAID("Pago parcial"), PAID("Pagado"),
+        REFUNDED("Reembolsado"), VOIDED("Anulado");
+
+        private final String label;
+        Status(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
     private final int id;

@@ -6,11 +6,8 @@ import validation.Validator;
 public class Employee extends Person {
 
     /** Roles disponibles para los trabajadores. */
-    public enum Role {
-        
-        RECEPTIONIST("Recepcionista"),
-        
-        ADMIN("Administrador");
+    public enum Role implements LabelledEnum {
+        RECEPTIONIST("Recepcionista"), ADMIN("Administrador");
 
         private final String label;
 
@@ -18,7 +15,7 @@ public class Employee extends Person {
             this.label = label;
         }
 
-        public String getLabel() { return label; }
+        @Override public String getLabel() { return label; }
 
         public boolean isAtLeast(Role minimum) { return this == ADMIN || this == minimum; }
     }

@@ -6,13 +6,12 @@ import validation.Validator;
 public class Client extends Person {
 
     /** Categorias de los clientes. */
-    public enum Category {
-        
-        NEW,
-        
-        FREQUENT,
-        
-        VIP
+    public enum Category implements LabelledEnum {
+        NEW("Nuevo"), FREQUENT("Frecuente"), VIP("VIP");
+
+        private final String label;
+        Category(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
     private final Category category;

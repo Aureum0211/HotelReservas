@@ -2,6 +2,7 @@ package ui;
 
 import java.time.LocalDate;
 import java.util.List;
+import exceptions.InvalidDataException;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -74,17 +75,12 @@ public class HuespedController {
 
     private void mostrarSaludo() {
         Client c = Sesion.huesped;
-        String descuento = switch (c.getCategory()) {
-            case FREQUENT -> " - 5% de descuento";
-            case VIP -> " - 15% de descuento";
-            default -> "";
-        };
-        lblSaludo.setText("Hola, " + c.getName() + " (cliente " + Ui.es(c.getCategory()) + descuento + ")");
+        lblSaludo.setText("Hola, " + c.getName() + " (cliente " + Ui.es(c.getCategory()) + ")");
     }
 
     private Client requerirHuesped() {
         if (Sesion.huesped == null) {
-            throw new IllegalArgumentException("Primero escribe tu documento y pulsa Ingresar "
+            throw new InvalidDataException("Primero escribe tu documento y pulsa Ingresar "
                     + "(si es tu primera vez, usa la pestana Registrarme).");
         }
         return Sesion.huesped;
@@ -146,11 +142,12 @@ public class HuespedController {
         HBox filaCapacidad = new HBox(8, persona, capacidad);
         filaCapacidad.setAlignment(Pos.CENTER_LEFT);
 
-        Label total = new Label("Estadía de " + noches + (noches == 1 ? " noche: " : " noches: ")
-                + Ui.dinero(h.getPricePerNight() * noches));
+        Client cliente = Sesion.huesped;
+        Client.Category category = cliente == null ? Client.Category.NEW : cliente.getCategory();
+        double totalOracle = servicio.calculateTotal(h.getPricePerNight(), Math.toIntExact(noches), category);
+        Label total = new Label("Total estimado para " + noches + (noches == 1 ? " noche: " : " noches: ")
+                + Ui.dinero(totalOracle));
         total.getStyleClass().add("hab-total");
-        Label sinDescuento = new Label("sin descuentos");
-        sinDescuento.getStyleClass().add("hab-dato");
 
         Button reservar = new Button("Reservar");
         reservar.getStyleClass().addAll("boton-principal", "boton-ancho");
@@ -158,7 +155,7 @@ public class HuespedController {
         reservar.setPrefHeight(38);
         reservar.setOnAction(e -> reservar(h));
 
-        VBox cuerpo = new VBox(8, filaPrecio, filaCapacidad, total, sinDescuento, reservar);
+        VBox cuerpo = new VBox(8, filaPrecio, filaCapacidad, total, reservar);
         cuerpo.getStyleClass().add("hab-cuerpo");
         VBox.setMargin(reservar, new Insets(6, 0, 0, 0));
 
@@ -195,11 +192,8 @@ public class HuespedController {
             }
             Reservation r = servicio.createReservation(cliente.getId(), habitacion.getId(),
                     dpEntrada.getValue(), dpSalida.getValue(), spPersonas.getValue(), null);
-            double base = r.getPricePerNight() * r.nights();
             Ui.info("Reserva #" + r.getId() + " creada correctamente.\n\n"
                     + "Noches: " + r.nights() + "\n"
-                    + "Precio sin descuento: " + Ui.dinero(base) + "\n"
-                    + "Descuento aplicado: " + Ui.dinero(base - r.getTotal()) + "\n"
                     + "Total a pagar: " + Ui.dinero(r.getTotal()) + "\n\n"
                     + "Para pagar, acércate a recepción.");
             buscar();

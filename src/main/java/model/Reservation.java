@@ -9,15 +9,12 @@ import validation.Validator;
 public class Reservation {
 
     /** Estados de una reserva. */
-    public enum Status {
-        
-        ACTIVE,
-        
-        CHECKED_IN,
-        
-        CHECKED_OUT,
-        
-        CANCELLED
+    public enum Status implements LabelledEnum {
+        ACTIVE("Confirmada"), CHECKED_IN("En el hotel"), CHECKED_OUT("Finalizada"), CANCELLED("Cancelada");
+
+        private final String label;
+        Status(String label) { this.label = label; }
+        @Override public String getLabel() { return label; }
     }
 
     private final int id;

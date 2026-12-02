@@ -28,7 +28,7 @@ public final class SchemaCheck {
         }
         List<String> missing = REQUIRED_PACKAGES.stream().filter(name -> !found.contains(name)).toList();
         if (!missing.isEmpty()) {
-            throw new IllegalStateException("Faltan paquetes de Oracle o están inválidos: " + String.join(", ", missing)
+            throw new DataAccessException("Faltan paquetes de Oracle o están inválidos: " + String.join(", ", missing)
                     + ". Ejecuta el script de instalación de oracle/ según README.md.");
         }
     }
