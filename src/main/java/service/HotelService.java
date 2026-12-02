@@ -8,9 +8,12 @@ import model.Invoice;
 import model.ReportRows;
 import model.Reservation;
 import model.Room;
-import persistence.HotelProcedures;
 import persistence.Repository;
 import persistence.ReservationRepository;
+import persistence.PersonProcedures;
+import persistence.RoomProcedures;
+import persistence.ReservationProcedures;
+import persistence.ReportProcedures;
 
 /** Fachada que conserva una entrada única para los controladores JavaFX. */
 public final class HotelService {
@@ -22,12 +25,13 @@ public final class HotelService {
 
     public HotelService(Repository<Client> clients, Repository<Employee> employees, Repository<Room> rooms,
                         ReservationRepository reservations, Repository<Invoice> invoices,
-                        HotelProcedures procedures) {
-        people = new PersonService(clients, employees, procedures);
-        roomService = new RoomService(rooms, procedures, procedures);
-        reservationService = new ReservationService(reservations, procedures);
-        invoiceService = new InvoiceService(invoices, procedures);
-        reportService = new ReportService(procedures);
+                        PersonProcedures peopleProcedures, RoomProcedures roomProcedures,
+                        ReservationProcedures reservationProcedures, ReportProcedures reportProcedures) {
+        people = new PersonService(clients, employees, peopleProcedures);
+        roomService = new RoomService(rooms, roomProcedures, reservationProcedures);
+        reservationService = new ReservationService(reservations, reservationProcedures);
+        invoiceService = new InvoiceService(invoices, reservationProcedures);
+        reportService = new ReportService(reportProcedures);
     }
 
     public List<Client> getClients() { return people.getClients(); }

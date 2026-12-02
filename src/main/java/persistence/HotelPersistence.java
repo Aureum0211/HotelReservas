@@ -25,6 +25,7 @@ public final class HotelPersistence implements AutoCloseable {
         Connection connection = Database.open(configFile);
         try {
             SchemaCheck.requireInstalled(connection);
+            connection.setAutoCommit(true);
             Repository<Client> clients = new CachingRepository<>(
                     new JdbcRepository<>(connection, SqlMappers.clients()), Client::getId);
             Repository<Employee> employees = new CachingRepository<>(
@@ -35,15 +36,17 @@ public final class HotelPersistence implements AutoCloseable {
                     new JdbcReservationRepository(connection, SqlMappers.reservations(clients, employees, rooms)));
             Repository<Invoice> invoices = new JdbcRepository<>(connection, SqlMappers.invoices(reservations));
             HotelService service = new HotelService(clients, employees, rooms, reservations, invoices,
-                    new OracleHotelProcedures(connection));
+                    new OraclePersonProcedures(connection), new OracleRoomProcedures(connection),
+                    new OracleReservationProcedures(connection), new OracleReportProcedures(connection));
             return new HotelPersistence(connection, service);
-        } catch (RuntimeException error) {
+        } catch (RuntimeException | SQLException error) {
             try {
                 connection.close();
             } catch (SQLException closeError) {
                 error.addSuppressed(closeError);
             }
-            throw error;
+            if (error instanceof RuntimeException runtime) throw runtime;
+            throw new DataAccessException("No se pudo preparar la conexión con Oracle.", error);
         }
     }
 

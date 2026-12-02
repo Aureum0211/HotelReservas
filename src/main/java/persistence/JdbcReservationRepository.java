@@ -7,6 +7,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import model.Reservation;
+import exceptions.DataAccessException;
 
 /** Repositorio JDBC para reservas. */
 public final class JdbcReservationRepository extends JdbcRepository<Reservation> implements ReservationRepository {
@@ -30,7 +31,7 @@ public final class JdbcReservationRepository extends JdbcRepository<Reservation>
             }
             return result;
         } catch (SQLException error) {
-            throw new exceptions.DataAccessException("No se pudieron consultar las reservas del cliente.", error);
+            throw new DataAccessException("No se pudieron consultar las reservas del cliente.", error);
         }
     }
 }
